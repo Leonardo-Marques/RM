@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0c0614">
+    <title>Contratado!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; inset: 0; }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0c0614;
+            font-family: Helvetica, Arial, sans-serif;
+            touch-action: none;
+        }
+
+        canvas#aurora { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; }
+
+        /* === CONFETTI === */
+        .confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+        .confetti {
+            position: absolute;
+            top: -20px;
+            animation: confettiFall linear infinite;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-5vh) rotate(0deg) scale(1); opacity: 1; }
+            85% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(1440deg) scale(0.4); opacity: 0; }
+        }
+
+        /* === FLOATERS === */
+        .floaters { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+        .floater {
+            position: absolute;
+            opacity: 0;
+            animation: floaterRise linear infinite;
+        }
+
+        @keyframes floaterRise {
+            0% { transform: translateY(100vh) rotate(0deg) scale(0.5); opacity: 0; }
+            8% { opacity: 0.5; }
+            85% { opacity: 0.5; }
+            100% { transform: translateY(-10vh) rotate(25deg) scale(1.2); opacity: 0; }
+        }
+
+        /* === LIGHT ORBS === */
+        .orb {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            filter: blur(1px);
+            animation: orbFloat linear infinite;
+        }
+
+        @keyframes orbFloat {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            5% { opacity: 1; }
+            50% { opacity: 0.7; }
+            95% { opacity: 0; }
+            100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+        }
+
+        /* === CARD === */
+        .card-wrapper {
+            position: relative;
+            z-index: 2;
+            max-width: 420px;
+            width: calc(100% - 28px);
+            padding: 2px;
+            border-radius: 22px;
+            background: conic-gradient(from var(--angle, 0deg), #7c4dff, #ece9ff, #b388ff, #080808, #7c4dff);
+            animation: cardIn 1s cubic-bezier(0.16, 1, 0.3, 1) both, rotateBorder 4s linear infinite;
+        }
+
+        @media (min-width: 480px) {
+            .card-wrapper { border-radius: 26px; max-width: 460px; }
+        }
+
+        @property --angle {
+            syntax: '<angle>';
+            initial-value: 0deg;
+            inherits: false;
+        }
+
+        @keyframes rotateBorder { to { --angle: 360deg; } }
+
+        .card {
+            background: rgba(12, 6, 20, 0.92);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border-radius: 20px;
+            padding: 22px 18px;
+            text-align: center;
+            position: relative;
+        }
+
+        @media (min-width: 480px) {
+            .card { padding: 36px 40px; border-radius: 24px; }
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(60px) scale(0.9); filter: blur(8px); }
+            to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+
+        /* === STAMP === */
+        .stamp {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 56px;
+            height: 56px;
+            border: 2px solid rgba(124, 77, 255, 0.6);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            color: #b388ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transform: rotate(15deg);
+            animation: stampIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) 1.5s both;
+            background: rgba(12, 6, 20, 0.95);
+            box-shadow: 0 0 20px rgba(124, 77, 255, 0.3);
+        }
+
+        @keyframes stampIn {
+            0% { transform: rotate(15deg) scale(4); opacity: 0; }
+            100% { transform: rotate(15deg) scale(1); opacity: 1; }
+        }
+
+        /* === CELEBRATION ICON === */
+        .celebration {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 10px;
+            background: radial-gradient(circle, rgba(124, 77, 255, 0.2), transparent);
+            border: 1px solid rgba(124, 77, 255, 0.25);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            animation: popIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+            position: relative;
+        }
+
+        .celebration::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 1px solid rgba(124, 77, 255, 0.15);
+            animation: ringPulse 2.5s ease-in-out infinite;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-30deg); }
+            60% { transform: scale(1.15) rotate(5deg); }
+            100% { transform: scale(1) rotate(0); }
+        }
+
+        @keyframes ringPulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 0; }
+        }
+
+        /* === TYPOGRAPHY === */
+        h1 {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 2px;
+            background: linear-gradient(135deg, #ffffff, #ece9ff, #b388ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: fadeUp 0.6s ease 0.5s both;
+        }
+
+        @media (min-width: 480px) { h1 { font-size: 24px; } }
+
+        .message {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-top: 12px;
+            color: #ffffff;
+            animation: fadeUp 0.6s ease 0.7s both;
+        }
+
+        @media (min-width: 480px) { .message { font-size: 24px; } }
+
+        .highlight {
+            background: linear-gradient(135deg, #b388ff, #7c4dff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        .rider {
+            color: #8a7ea8;
+            font-size: 11px;
+            margin-top: 14px;
+            line-height: 1.5;
+            animation: fadeUp 0.6s ease 0.9s both;
+        }
+
+        .rider span { display: inline; }
+        .rider .break { display: block; margin-top: 4px; }
+
+        .divider {
+            width: 50px;
+            height: 1px;
+            margin: 12px auto 0;
+            background: linear-gradient(90deg, transparent, rgba(124, 77, 255, 0.4), transparent);
+            animation: fadeUp 0.6s ease 1s both;
+        }
+
+        .detail {
+            color: #8a7ea8;
+            font-size: 12px;
+            margin-top: 10px;
+            animation: fadeUp 0.6s ease 1.1s both;
+        }
+
+        .btn-site {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #7c4dff, #b388ff);
+            border-radius: 12px;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: Helvetica, Arial, sans-serif;
+            animation: fadeUp 0.6s ease 1.3s both;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(124, 77, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-site::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent 0%, rgba(255,255,255,0.12) 10%, transparent 20%);
+            animation: rotateSweep 3s linear infinite;
+        }
+
+        @keyframes rotateSweep { to { transform: rotate(360deg); } }
+
+        .btn-site:active { transform: scale(0.96); }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="aurora"></canvas>
+    <div class="confetti-wrap" id="confetti"></div>
+    <div class="floaters" id="floaters"></div>
+
+    <div class="card-wrapper">
+        <div class="card">
+            <div class="stamp">Apro-<br>vado!</div>
+            <div class="celebration">🎉</div>
+            <h1>Sabia que ia aceitar!</h1>
+            <p class="message">
+                O <span class="highlight">Rodrigo Munari</span><br>
+                esta oficialmente<br>
+                <span class="highlight">contratado!</span>
+            </p>
+            <div class="rider">
+                <span>* Rider tecnico: </span>
+                <span>1 chimarrao, 1 violao, 200 musicas no repertorio e a leve possibilidade de tu repensar todas as tuas escolhas de vida.</span>
+                <span class="break">Se ele comecar a falar do Frankl, relaxa: tu vai encontrar o sentido da vida antes do bis.</span>
+            </div>
+            <div class="divider"></div>
+            <p class="detail">Duvidas? Acesse o site oficial</p>
+            <a href="https://www.rodrigomunari.com.br/" target="_blank" class="btn-site">rodrigomunari.com.br</a>
+        </div>
+    </div>
+
+    <script>
+        // ==== AURORA BOREALIS ====
+        const cvs = document.getElementById('aurora');
+        const gl = cvs.getContext('2d');
+        let W, H;
+        const waves = [];
+
+        function resizeCvs() { W = cvs.width = window.innerWidth; H = cvs.height = window.innerHeight; }
+
+        function initWaves() {
+            waves.length = 0;
+            for (let i = 0; i < 5; i++) {
+                waves.push({
+                    y: H * (0.2 + i * 0.13),
+                    amplitude: 40 + Math.random() * 60,
+                    frequency: 0.002 + Math.random() * 0.003,
+                    speed: 0.008 + Math.random() * 0.012,
+                    phase: Math.random() * Math.PI * 2,
+                    hue: 258 + i * 14,
+                    alpha: 0.05 + (5 - i) * 0.015
+                });
+            }
+        }
+
+        let time = 0;
+        function drawAurora() {
+            gl.fillStyle = '#0c0614';
+            gl.fillRect(0, 0, W, H);
+            time += 0.016;
+
+            for (const w of waves) {
+                w.phase += w.speed;
+                gl.beginPath();
+                gl.moveTo(0, H);
+                for (let x = 0; x <= W; x += 3) {
+                    const y = w.y
+                        + Math.sin(x * w.frequency + w.phase) * w.amplitude
+                        + Math.sin(x * w.frequency * 0.5 + w.phase * 1.3) * w.amplitude * 0.5
+                        + Math.cos(x * w.frequency * 0.3 + time) * 20;
+                    gl.lineTo(x, y);
+                }
+                gl.lineTo(W, H);
+                gl.closePath();
+
+                const grad = gl.createLinearGradient(0, w.y - w.amplitude * 2, 0, w.y + w.amplitude * 2);
+                grad.addColorStop(0, `hsla(${w.hue}, 70%, 65%, 0)`);
+                grad.addColorStop(0.3, `hsla(${w.hue}, 70%, 65%, ${w.alpha})`);
+                grad.addColorStop(0.5, `hsla(${w.hue}, 80%, 75%, ${w.alpha * 1.6})`);
+                grad.addColorStop(0.7, `hsla(${w.hue}, 70%, 65%, ${w.alpha})`);
+                grad.addColorStop(1, `hsla(${w.hue}, 70%, 65%, 0)`);
+                gl.fillStyle = grad;
+                gl.fill();
+            }
+
+            for (let i = 0; i < 3; i++) {
+                const sx = Math.random() * W;
+                const sy = Math.random() * H * 0.6;
+                gl.beginPath();
+                gl.arc(sx, sy, Math.random() * 1.5, 0, Math.PI * 2);
+                gl.fillStyle = `rgba(236, 233, 255, ${0.3 + Math.random() * 0.4})`;
+                gl.fill();
+            }
+
+            requestAnimationFrame(drawAurora);
+        }
+
+        resizeCvs(); initWaves(); drawAurora();
+        window.addEventListener('resize', () => { resizeCvs(); initWaves(); });
+
+        // ==== CONFETTI (looping) ====
+        const isMobile = window.innerWidth < 600;
+        const confettiContainer = document.getElementById('confetti');
+        const colors = ['#7c4dff', '#b388ff', '#ece9ff', '#d4cfe8', '#ffffff'];
+        const confettiCount = isMobile ? 25 : 50;
+
+        for (let i = 0; i < confettiCount; i++) {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + '%';
+            c.style.background = colors[Math.floor(Math.random() * colors.length)];
+            c.style.animationDuration = (3 + Math.random() * 4) + 's';
+            c.style.animationDelay = (Math.random() * 3) + 's';
+            const size = 4 + Math.random() * 8;
+            c.style.width = size + 'px';
+            c.style.height = size + 'px';
+            c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+            confettiContainer.appendChild(c);
+        }
+
+        // ==== FLOATERS ====
+        const floatersContainer = document.getElementById('floaters');
+        const emojis = ['🎵', '🎶', '🎤', '📚', '✨', '🎸', '🎼', '📖', '🎹'];
+        const floaterCount = isMobile ? 8 : 14;
+
+        for (let i = 0; i < floaterCount; i++) {
+            const f = document.createElement('div');
+            f.className = 'floater';
+            f.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            f.style.left = Math.random() * 100 + '%';
+            f.style.animationDuration = (6 + Math.random() * 6) + 's';
+            f.style.animationDelay = (Math.random() * 5) + 's';
+            f.style.fontSize = (14 + Math.random() * 14) + 'px';
+            floatersContainer.appendChild(f);
+        }
+
+        // ==== LIGHT ORBS ====
+        const orbCount = isMobile ? 5 : 10;
+        const orbColors = ['rgba(124,77,255,0.4)', 'rgba(179,136,255,0.3)', 'rgba(236,233,255,0.2)'];
+        for (let i = 0; i < orbCount; i++) {
+            const orb = document.createElement('div');
+            orb.className = 'orb';
+            const size = 4 + Math.random() * 8;
+            orb.style.width = size + 'px';
+            orb.style.height = size + 'px';
+            orb.style.left = Math.random() * 100 + '%';
+            orb.style.background = orbColors[Math.floor(Math.random() * orbColors.length)];
+            orb.style.boxShadow = `0 0 ${size * 2}px ${orb.style.background}`;
+            orb.style.animationDuration = (6 + Math.random() * 8) + 's';
+            orb.style.animationDelay = (Math.random() * 6) + 's';
+            document.body.appendChild(orb);
+        }
+    </script>
+</body>
+</html>
