@@ -710,8 +710,16 @@ function isNearNPC(npc) {
 // --- PROGRESS (localStorage) ---
 function getProgress() {
     try {
-        return JSON.parse(localStorage.getItem('sapiencia_progress')) || { answers: [], avatar: 0 };
-    } catch { return { answers: [], avatar: 0 }; }
+        const data = JSON.parse(localStorage.getItem('sapiencia_progress'));
+        if (!data) return { answers: {}, avatar: 0 };
+        // Migrate old array format to object
+        if (Array.isArray(data.answers)) {
+            const obj = {};
+            data.answers.forEach((v, i) => { obj[i] = v; });
+            data.answers = obj;
+        }
+        return data;
+    } catch { return { answers: {}, avatar: 0 }; }
 }
 
 function saveProgress(data) {
@@ -720,6 +728,10 @@ function saveProgress(data) {
 
 function resetProgress() {
     localStorage.removeItem('sapiencia_progress');
+    // Also clear cache
+    if ('caches' in window) {
+        caches.keys().then(names => { names.forEach(n => caches.delete(n)); });
+    }
 }
 
 // --- DIALOG ---

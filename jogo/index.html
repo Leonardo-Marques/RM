@@ -12,7 +12,7 @@
 
     <div class="hud-bar" id="hudBar"></div>
     <div class="hud-label" id="hudLabel"></div>
-    <button id="btnReset" onclick="if(confirm('Reiniciar o jogo?')){localStorage.removeItem('sapiencia_progress');location.reload();}" style="position:fixed;top:10px;right:12px;z-index:15;background:rgba(0,0,0,0.3);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:600;font-family:Helvetica,Arial,sans-serif;cursor:pointer;-webkit-appearance:none;">🔄 Reiniciar</button>
+    <button id="btnReset" onclick="if(confirm('Reiniciar o jogo?')){localStorage.removeItem('sapiencia_progress');if('caches' in window){caches.keys().then(n=>n.forEach(k=>caches.delete(k)));}location.reload();}" style="position:fixed;top:10px;right:12px;z-index:15;background:rgba(0,0,0,0.3);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:600;font-family:Helvetica,Arial,sans-serif;cursor:pointer;-webkit-appearance:none;">🔄 Reiniciar</button>
     <div class="enter-prompt" id="enterPrompt">Tecla E ou botao ENTRAR</div>
 
     <div class="controls">
@@ -53,7 +53,8 @@
     const progress = E.getProgress();
 
     // --- STATE ---
-    let gameState = progress.avatar >= 0 && progress.answers && progress.answers.length > 0 ? 'playing' : 'select';
+    const hasAnswers = progress.answers && Object.keys(progress.answers).length > 0;
+    let gameState = progress.avatar >= 0 && hasAnswers ? 'playing' : 'select';
     let avatarIdx = progress.avatar || 0;
     let nearBuilding = -1;
 
@@ -167,7 +168,7 @@
         avatarIdx = i;
         gameState = 'playing';
         E.hideDialog();
-        E.saveProgress({ avatar: i, answers: [] });
+        E.saveProgress({ avatar: i, answers: {} });
         document.querySelector('.controls').classList.add('visible');
         updateHUD();
     };
@@ -175,16 +176,17 @@
     // --- HUD ---
     function updateHUD() {
         const prog = E.getProgress();
+        const ans = prog.answers || {};
         const bar = document.getElementById('hudBar');
         const label = document.getElementById('hudLabel');
         bar.innerHTML = '';
         for (let i = 0; i < LEVELS.length; i++) {
             const dot = document.createElement('div');
             dot.className = 'hud-dot';
-            if (i < prog.answers.length) dot.classList.add(prog.answers[i] ? 'good' : 'bad');
+            if (i in ans) dot.classList.add(ans[i] ? 'good' : 'bad');
             bar.appendChild(dot);
         }
-        const score = prog.answers.filter(a => a).length;
+        const score = Object.values(ans).filter(a => a).length;
         label.textContent = `⭐ ${score}`;
     }
 
@@ -227,7 +229,8 @@
 
         if (nearBuilding >= 0) {
             const prog = E.getProgress();
-            const done = nearBuilding < prog.answers.length;
+            const ans = prog.answers || {};
+            const done = nearBuilding in ans;
             prompt.textContent = done ? `${buildings[nearBuilding].name} (visitado)` : `Entrar: ${buildings[nearBuilding].name}`;
             prompt.classList.add('visible');
             if (enterBtnEl) enterBtnEl.classList.add('visible');
@@ -247,9 +250,11 @@
     // --- CHECK COMPLETION ---
     function checkAllDone() {
         const prog = E.getProgress();
-        if (prog.answers.length >= LEVELS.length && gameState === 'playing') {
+        const ans = prog.answers || {};
+        const answered = Object.keys(ans).length;
+        if (answered >= LEVELS.length && gameState === 'playing') {
             gameState = 'result';
-            const score = prog.answers.filter(a => a).length;
+            const score = Object.values(ans).filter(a => a).length;
             const total = LEVELS.length;
             let title, msg;
 
@@ -279,7 +284,7 @@
 
     window.restartGame = function() {
         E.resetProgress();
-        E.saveProgress({ avatar: avatarIdx, answers: [] });
+        E.saveProgress({ avatar: avatarIdx, answers: {} });
         E.player.x = 80;
         E.player.y = GROUND_Y - E.player.h;
         gameState = 'playing';
@@ -290,8 +295,9 @@
     // --- DRAW WORLD ---
     function drawSky() {
         const prog = E.getProgress();
-        const bad = prog.answers.filter(a => !a).length;
-        const mood = prog.answers.length > 0 ? bad / prog.answers.length : 0;
+        const ans = Object.values(prog.answers || {});
+        const bad = ans.filter(a => !a).length;
+        const mood = ans.length > 0 ? bad / ans.length : 0;
 
         const grad = E.ctx.createLinearGradient(0, 0, 0, GROUND_Y);
         const r1 = Math.round(135 + mood * 40), g1 = Math.round(206 - mood * 80), b1 = Math.round(235 - mood * 80);
@@ -517,8 +523,9 @@
             const y = b.y;
             if (x < -100 || x > E.W + 100) continue;
 
-            const done = i < prog.answers.length;
-            const wasGood = done && prog.answers[i];
+            const ans = prog.answers || {};
+            const done = i in ans;
+            const wasGood = done && ans[i];
             const isNear = i === nearBuilding;
             const style = buildingStyles[i];
 

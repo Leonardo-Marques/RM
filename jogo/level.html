@@ -674,7 +674,7 @@
 
         // Save answer
         const prog = E.getProgress();
-        prog.answers.push(isGood);
+        prog.answers[levelId] = isGood;
         E.saveProgress(prog);
 
         E.showDialog(`
