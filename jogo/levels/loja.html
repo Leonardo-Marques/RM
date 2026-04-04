@@ -204,7 +204,21 @@
 <body style="background:#1a3050">
     <canvas id="gameCanvas"></canvas>
 
-    <a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:15;background:rgba(0,0,0,0.3);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:600;font-family:Helvetica,sans-serif;text-decoration:none;">✕ Sair</a>
+    <a href="#" onclick="navigateTo('../index.html');return false;" style="position:fixed;top:10px;right:12px;z-index:15;background:rgba(0,0,0,0.3);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:600;font-family:Helvetica,sans-serif;text-decoration:none;">✕ Sair</a>
+
+    <!-- INLINE LOADING -->
+    <div id="loadingOverlay" style="position:fixed;inset:0;z-index:100;background:#0d1a0d;display:none;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 0.15s ease;">
+        <canvas id="loadRodrigo" width="120" height="140" style="width:120px;height:140px;margin-bottom:12px"></canvas>
+        <div style="background:#fff;border-radius:14px;padding:14px 16px;max-width:300px;width:calc(100% - 40px);text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.3);position:relative;">
+            <div id="loadQuote" style="font-size:13px;color:#333;line-height:1.5;font-family:Helvetica,Arial,sans-serif;"></div>
+            <div style="font-size:10px;color:#999;margin-top:6px;font-style:italic;font-family:Helvetica,Arial,sans-serif;">— Rodrigo Munari</div>
+            <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:8px solid #fff;"></div>
+        </div>
+        <div style="width:160px;height:3px;background:rgba(255,255,255,0.1);border-radius:2px;margin-top:16px;overflow:hidden">
+            <div id="loadBar2" style="height:100%;width:0%;background:linear-gradient(90deg,#4CAF50,#81C784);border-radius:2px;transition:width 1.5s ease;"></div>
+        </div>
+        <div style="color:rgba(255,255,255,0.3);font-size:10px;margin-top:6px;font-family:Helvetica,Arial,sans-serif;">Carregando...</div>
+    </div>
 
     <div class="interact-bubble" id="bubble">Aperte E</div>
 
@@ -689,7 +703,7 @@
             <div class="npc-icon">${isGood ? '✅' : '❌'}</div>
             <h2>${isGood ? 'Boa escolha!' : 'Hmm...'}</h2>
             <p>${isGood ? 'Nota fiscal garante que os impostos cheguem onde devem!' : 'Sem nota, o imposto nao chega... Enrolado agradece!'}</p>
-            <button class="btn-action" onclick="window.location.href='../loading.html?to=index.html'">Voltar pra cidade</button>
+            <button class="btn-action" onclick="navigateTo('../index.html')">Voltar pra cidade</button>
         `);
     };
 
@@ -730,6 +744,59 @@
 
         requestAnimationFrame(loop);
     }
+
+    // --- INLINE LOADING ---
+    const loadQuotes = [
+        'Voce sabia que cada real de imposto pode virar uma carteira de escola?',
+        'Pedir nota fiscal e um ato de cidadania. Cada centavo conta!',
+        'Impostos nao sao castigo. Sao o jeito de construir juntos.',
+        'O Rio Precioso so fica limpo quando todo mundo faz sua parte.',
+        'Cidadania se aprende desde cedo. E voce ja esta aprendendo!',
+        'Quando o imposto e bem usado, todo mundo ganha.',
+    ];
+
+    function drawLoadRodrigo(cvs) {
+        const ct = cvs.getContext('2d');
+        ct.clearRect(0, 0, 120, 140); ct.save(); ct.translate(60, 130);
+        ct.fillStyle = 'rgba(255,255,255,0.05)'; ct.beginPath(); ct.ellipse(0, 0, 16, 4, 0, 0, Math.PI * 2); ct.fill();
+        ct.strokeStyle = '#333'; ct.lineWidth = 4; ct.lineCap = 'round';
+        ct.beginPath(); ct.moveTo(-5, -20); ct.lineTo(-5, -4); ct.stroke();
+        ct.beginPath(); ct.moveTo(5, -20); ct.lineTo(5, -4); ct.stroke();
+        ct.fillStyle = '#1a1a1a'; ct.fillRect(-8, -6, 7, 4); ct.fillRect(2, -6, 7, 4);
+        ct.fillStyle = '#1a1a1a'; ct.strokeStyle = '#333'; ct.lineWidth = 2;
+        ct.beginPath(); ct.roundRect(-12, -46, 24, 28, 4); ct.fill(); ct.stroke();
+        ct.strokeStyle = '#333'; ct.lineWidth = 4;
+        ct.beginPath(); ct.moveTo(-12, -38); ct.lineTo(-18, -26); ct.stroke();
+        ct.beginPath(); ct.moveTo(12, -38); ct.lineTo(16, -28); ct.stroke();
+        ct.fillStyle = '#F5CBA7'; ct.strokeStyle = '#333'; ct.lineWidth = 2;
+        ct.beginPath(); ct.arc(0, -56, 14, 0, Math.PI * 2); ct.fill(); ct.stroke();
+        ct.fillStyle = '#1a1a1a'; ct.beginPath(); ct.arc(0, -62, 14, Math.PI, 0); ct.fill();
+        ct.fillStyle = '#1a1a1a';
+        ct.beginPath(); ct.arc(-4, -57, 2, 0, Math.PI * 2); ct.fill();
+        ct.beginPath(); ct.arc(4, -57, 2, 0, Math.PI * 2); ct.fill();
+        ct.strokeStyle = '#1a1a1a'; ct.lineWidth = 1.5;
+        ct.beginPath(); ct.arc(0, -52, 4, 0.1, Math.PI - 0.1); ct.stroke();
+        ct.restore();
+    }
+
+    window.navigateTo = function(dest) {
+        const ol = document.getElementById('loadingOverlay');
+        const quote = loadQuotes[Math.floor(Math.random() * loadQuotes.length)];
+        document.getElementById('loadQuote').textContent = quote;
+        drawLoadRodrigo(document.getElementById('loadRodrigo'));
+        ol.style.display = 'flex';
+        requestAnimationFrame(() => {
+            ol.style.opacity = '1';
+            setTimeout(() => { document.getElementById('loadBar2').style.width = '100%'; }, 50);
+        });
+        const link = document.createElement('link'); link.rel = 'prefetch'; link.href = dest; document.head.appendChild(link);
+        setTimeout(() => { window.location.href = dest; }, 2000);
+        setTimeout(() => {
+            const skip = () => { window.location.href = dest; };
+            ol.addEventListener('click', skip, { once: true });
+            ol.addEventListener('touchstart', skip, { once: true });
+        }, 600);
+    };
 
     E.setupDpad();
     loop();

@@ -32,6 +32,20 @@
         <div class="dialog-box" id="dialogBox"></div>
     </div>
 
+    <!-- INLINE LOADING OVERLAY -->
+    <div id="loadingOverlay" style="position:fixed;inset:0;z-index:100;background:#0d1a0d;display:none;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 0.15s ease;">
+        <canvas id="loadRodrigo" width="120" height="140" style="width:120px;height:140px;margin-bottom:12px"></canvas>
+        <div id="loadBubble" style="background:#fff;border-radius:14px;padding:14px 16px;max-width:300px;width:calc(100% - 40px);text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.3);position:relative;">
+            <div id="loadQuote" style="font-size:13px;color:#333;line-height:1.5;font-family:Helvetica,Arial,sans-serif;"></div>
+            <div style="font-size:10px;color:#999;margin-top:6px;font-style:italic;font-family:Helvetica,Arial,sans-serif;">— Rodrigo Munari</div>
+            <div style="position:absolute;top:-8px;left:50%;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:8px solid #fff;"></div>
+        </div>
+        <div style="width:160px;height:3px;background:rgba(255,255,255,0.1);border-radius:2px;margin-top:16px;overflow:hidden">
+            <div id="loadBar2" style="height:100%;width:0%;background:linear-gradient(90deg,#4CAF50,#81C784);border-radius:2px;transition:width 1.5s ease;"></div>
+        </div>
+        <div style="color:rgba(255,255,255,0.3);font-size:10px;margin-top:6px;font-family:Helvetica,Arial,sans-serif;">Carregando...</div>
+    </div>
+
     <script src="js/engine.js"></script>
     <script src="js/levels.js"></script>
     <script>
@@ -220,7 +234,7 @@
 
             if (wantEnter) {
                 const dest = getLevelUrl(nearBuilding);
-                window.location.href = `loading.html?to=${encodeURIComponent(dest)}`;
+                showInlineLoading(dest);
                 return;
             }
         } else {
@@ -631,6 +645,94 @@
         }
 
         requestAnimationFrame(loop);
+    }
+
+    // --- INLINE LOADING ---
+    const loadQuotes = [
+        'Voce sabia que cada real de imposto pode virar uma carteira de escola?',
+        'Em Sapiencia, o dinheiro publico e tratado com respeito.',
+        'Pedir nota fiscal e um ato de cidadania. Cada centavo conta!',
+        'Impostos nao sao castigo. Sao o jeito de construir juntos.',
+        'Uma escola, um hospital, uma estrada... tudo comeca com cada um.',
+        'O Rio Precioso so fica limpo quando todo mundo faz sua parte.',
+        'Transparencia e um direito. Voce pode saber pra onde vai cada centavo!',
+        'Cidadania se aprende desde cedo. E voce ja esta aprendendo!',
+        'Quando o imposto e bem usado, todo mundo ganha.',
+        'Sabia que parte do preco da comida ja e imposto? Ele paga a merenda escolar!'
+    ];
+
+    function drawLoadRodrigo(cvs) {
+        const c = cvs.getContext('2d');
+        c.clearRect(0, 0, 120, 140);
+        c.save(); c.translate(60, 130);
+        c.fillStyle = 'rgba(255,255,255,0.05)';
+        c.beginPath(); c.ellipse(0, 0, 16, 4, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#333'; c.lineWidth = 4; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-5, -20); c.lineTo(-5, -4); c.stroke();
+        c.beginPath(); c.moveTo(5, -20); c.lineTo(5, -4); c.stroke();
+        c.fillStyle = '#1a1a1a'; c.fillRect(-8, -6, 7, 4); c.fillRect(2, -6, 7, 4);
+        c.fillStyle = '#1a1a1a'; c.strokeStyle = '#333'; c.lineWidth = 2;
+        c.beginPath(); c.roundRect(-12, -46, 24, 28, 4); c.fill(); c.stroke();
+        c.strokeStyle = '#8D6E63'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(-10, -44); c.lineTo(8, -20); c.stroke();
+        c.strokeStyle = '#333'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(-12, -38); c.lineTo(-18, -26); c.stroke();
+        c.beginPath(); c.moveTo(12, -38); c.lineTo(16, -28); c.stroke();
+        c.fillStyle = '#F5CBA7'; c.strokeStyle = '#333'; c.lineWidth = 2;
+        c.beginPath(); c.arc(0, -56, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#1a1a1a';
+        c.beginPath(); c.arc(0, -62, 14, Math.PI, 0); c.fill();
+        c.fillStyle = 'rgba(0,0,0,0.15)';
+        c.beginPath(); c.arc(0, -48, 8, 0, Math.PI); c.fill();
+        c.fillStyle = '#1a1a1a';
+        c.beginPath(); c.arc(-4, -57, 2, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(4, -57, 2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#1a1a1a'; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(0, -52, 4, 0.1, Math.PI - 0.1); c.stroke();
+        c.restore();
+    }
+
+    let navigating = false;
+
+    function showInlineLoading(dest) {
+        if (navigating) return;
+        navigating = true;
+        gameState = 'loading';
+
+        const ol = document.getElementById('loadingOverlay');
+        const quote = loadQuotes[Math.floor(Math.random() * loadQuotes.length)];
+        document.getElementById('loadQuote').textContent = quote;
+
+        // Draw Rodrigo
+        drawLoadRodrigo(document.getElementById('loadRodrigo'));
+
+        // Show instantly
+        ol.style.display = 'flex';
+        requestAnimationFrame(() => {
+            ol.style.opacity = '1';
+            // Start progress bar
+            setTimeout(() => {
+                document.getElementById('loadBar2').style.width = '100%';
+            }, 50);
+        });
+
+        // Prefetch
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = dest;
+        document.head.appendChild(link);
+
+        // Navigate after user can read the quote
+        setTimeout(() => {
+            window.location.href = dest;
+        }, 2200);
+
+        // Tap to skip after short delay
+        setTimeout(() => {
+            const skip = () => { window.location.href = dest; };
+            ol.addEventListener('click', skip, { once: true });
+            ol.addEventListener('touchstart', skip, { once: true });
+        }, 800);
     }
 
     // --- INIT ---
