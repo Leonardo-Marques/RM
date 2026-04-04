@@ -78,7 +78,7 @@
         @keyframes btnPulse { 0%, 100% { box-shadow: 0 4px 24px rgba(124,77,255,0.4), 0 0 0 0 rgba(124,77,255,0.3); } 50% { box-shadow: 0 6px 32px rgba(124,77,255,0.5), 0 0 0 10px rgba(124,77,255,0.08); } }
         .btn-sim:active { transform: scale(0.95); }
         .btn-nao { background: linear-gradient(135deg, #2a1f45, #1e1535); color: #9a8bc2; border: 1px solid rgba(124,77,255,0.15); box-shadow: none; transition: none; user-select: none; }
-        .btn-nao.escaped { position: fixed; z-index: 999; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); width: auto; min-width: 0; white-space: nowrap; }
+        .btn-nao.escaped { position: fixed; z-index: 999; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); width: auto; min-width: 0; white-space: nowrap; max-width: calc(100vw - 20px); background: rgba(30, 20, 55, 0.95); color: #d4b8ff; text-shadow: 0 0 8px rgba(179, 136, 255, 0.4); border: 1px solid rgba(179, 136, 255, 0.35); font-size: 14px; padding: 12px 22px; }
 
         .touch-ripple { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; animation: rippleExpand 1.2s ease-out forwards; }
         @keyframes rippleExpand { 0% { transform: scale(0); opacity: 0.5; } 100% { transform: scale(1); opacity: 0; } }
@@ -308,9 +308,12 @@
             if (!hasEscaped) { hasEscaped = true; document.body.appendChild(btnNo); btnNo.classList.add('escaped'); }
             btnNo.textContent = getMsg();
             const rects = [cardWrapper.getBoundingClientRect()];
+            const m = 6;
             const vw = window.innerWidth, vh = window.innerHeight, bw = btnNo.offsetWidth, bh = btnNo.offsetHeight;
             let nx, ny, att = 0;
-            do { nx = 10+Math.random()*(vw-bw-20); ny = 10+Math.random()*(vh-bh-20); att++; } while (overlaps(nx,ny,bw,bh,rects) && att < 200);
+            do { nx = m+Math.random()*(vw-bw-m*2); ny = m+Math.random()*(vh-bh-m*2); att++; } while (overlaps(nx,ny,bw,bh,rects) && att < 200);
+            nx = Math.max(m, Math.min(vw - bw - m, nx));
+            ny = Math.max(m, Math.min(vh - bh - m, ny));
             btnNo.style.left = nx+'px'; btnNo.style.top = ny+'px';
         }
 
