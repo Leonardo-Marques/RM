@@ -1,0 +1,243 @@
+const LEVELS = [
+    {
+        id: 0, name: 'Loja do Seu Ze', emoji: '🏪', theme: 'shop',
+        bgColor: '#1a3050',
+        worldW: 900, worldH: 550, groundY: 490,
+        playerStart: { x: 40, y: 430 },
+        platforms: [
+            { x: 0, y: 490, w: 900, h: 60 },
+            { x: 100, y: 420, w: 100, h: 16 },
+            { x: 280, y: 370, w: 90, h: 16, moving: true, originX: 280, moveRange: 60 },
+            { x: 460, y: 320, w: 110, h: 16 },
+            { x: 350, y: 260, w: 80, h: 16 },
+            { x: 550, y: 210, w: 90, h: 16, moving: true, originX: 550, moveRange: 50 },
+            { x: 700, y: 160, w: 120, h: 16 },
+        ],
+        signs: [
+            { x: 80, y: 460, icon: '📦', title: 'Armazem', text: 'Arroz R$8 | Feijao R$10 | Oleo R$7 | Leite R$5. Sabia que parte do preco e imposto? Esse dinheiro volta pra cidade em escolas, postos e estradas!' },
+            { x: 490, y: 290, icon: '🧮', title: 'Caixa Registradora', text: 'Cada venda com nota fiscal gera imposto. Sao esses centavos de cada compra que constroem hospitais e escolas inteiras!' },
+            { x: 350, y: 460, icon: '🏷️', title: 'Tabela de Precos', text: 'O imposto esta no preco de tudo: comida, roupa, brinquedo. Pedir nota fiscal garante que ele chegue onde deve!' },
+        ],
+        props: [
+            { type: 'shelf', x: 50, y: 360, w: 60 },
+            { type: 'shelf', x: 150, y: 300, w: 50 },
+            { type: 'shelf', x: 600, y: 400, w: 70 },
+            { type: 'cashRegister', x: 60, y: 460 },
+            { type: 'boxes', x: 700, y: 460 },
+            { type: 'boxes', x: 820, y: 460 },
+            { type: 'awning', x: 0, y: 80, w: 900 },
+            { type: 'barrel', x: 400, y: 462 },
+            { type: 'barrel', x: 430, y: 462 },
+        ],
+        npc: { x: 740, y: 118, shirtColor: '#2196F3', hatColor: null, accessory: '🧾' },
+        situation: 'O comerciante oferece desconto se voce nao pedir nota fiscal. O que fazer?',
+        choices: [
+            { text: '🧾 Exigir a nota fiscal, e um direito!', good: true },
+            { text: '🤑 Aceitar sem nota, economia!', good: false }
+        ],
+        goodMsg: 'Nota fiscal garante que os impostos cheguem onde devem!',
+        badMsg: 'Sem nota, o imposto nao chega... Enrolado agradece!'
+    },
+    {
+        id: 1, name: 'Banco Municipal', emoji: '💰', theme: 'vault',
+        bgColor: '#1a1030',
+        worldW: 950, worldH: 580, groundY: 520,
+        playerStart: { x: 40, y: 460 },
+        platforms: [
+            { x: 0, y: 520, w: 950, h: 60 },
+            { x: 80, y: 450, w: 90, h: 16 },
+            { x: 240, y: 390, w: 80, h: 16 },
+            { x: 400, y: 340, w: 100, h: 16, moving: true, originX: 400, moveRange: 70 },
+            { x: 280, y: 280, w: 80, h: 16 },
+            { x: 520, y: 230, w: 90, h: 16, moving: true, originX: 520, moveRange: 55 },
+            { x: 680, y: 180, w: 100, h: 16 },
+            { x: 780, y: 130, w: 120, h: 16 },
+        ],
+        signs: [
+            { x: 130, y: 490, icon: '🖥️', title: 'Caixa Eletronico', text: 'Saldo da cidade: R$ 2.400.000. De onde vem? Dos impostos! IPTU, ICMS, ISS... tudo vira escola, hospital e seguranca.' },
+            { x: 550, y: 200, icon: '📊', title: 'Painel de Investimentos', text: 'Educacao: 25% | Saude: 20% | Seguranca: 15% | Infraestrutura: 12%. Cada real arrecadado e distribuido pra melhorar a cidade!' },
+            { x: 350, y: 490, icon: '💳', title: 'Terminal de Consulta', text: 'Voce sabia que pode consultar pra onde vai o dinheiro dos impostos? Transparencia e um direito do cidadao!' },
+        ],
+        props: [
+            { type: 'vault_door', x: 800, y: 300 },
+            { type: 'gold_pile', x: 850, y: 490 },
+            { type: 'columns', positions: [100, 300, 500, 700] },
+            { type: 'chandelier', x: 450, y: 40 },
+            { type: 'atm', x: 200, y: 475 },
+            { type: 'atm', x: 600, y: 475 },
+        ],
+        npc: { x: 810, y: 88, shirtColor: '#9C27B0', hatColor: '#4A148C', accessory: '💰' },
+        situation: 'Os moradores pagaram seus impostos. O que fazer com o dinheiro?',
+        choices: [
+            { text: '🏫 Investir em escolas e hospitais', good: true },
+            { text: '💼 Guardar so pra mim', good: false }
+        ],
+        goodMsg: 'Boa! O dinheiro publico e de todos!',
+        badMsg: 'Hmm... em Enrolado e assim que funciona...'
+    },
+    {
+        id: 2, name: 'Hospital Sapiencia', emoji: '🏥', theme: 'hospital',
+        bgColor: '#102820',
+        worldW: 880, worldH: 560, groundY: 500,
+        playerStart: { x: 40, y: 440 },
+        platforms: [
+            { x: 0, y: 500, w: 880, h: 60 },
+            { x: 100, y: 430, w: 100, h: 16 },
+            { x: 280, y: 375, w: 80, h: 16, moving: true, originX: 280, moveRange: 55 },
+            { x: 440, y: 320, w: 100, h: 16 },
+            { x: 300, y: 260, w: 80, h: 16 },
+            { x: 500, y: 210, w: 100, h: 16, moving: true, originX: 500, moveRange: 50 },
+            { x: 670, y: 160, w: 120, h: 16 },
+        ],
+        signs: [
+            { x: 150, y: 470, icon: '💓', title: 'Monitor Cardiaco', text: 'BPM: 72 - Paciente estavel. Esse equipamento foi comprado com dinheiro dos impostos. Sem arrecadacao, nao tem aparelho, nao tem atendimento!' },
+            { x: 470, y: 290, icon: '🩻', title: 'Raio-X Digital', text: 'Cada aparelho de raio-X custa mais de R$100.000. E os impostos que pagam! Em Sapiencia, todos tem acesso. Em Enrolado, ninguem.' },
+            { x: 700, y: 470, icon: '💊', title: 'Farmacia do SUS', text: 'Remedios gratuitos pra quem precisa. Tudo isso so existe porque os cidadaos pagam seus impostos certinho!' },
+        ],
+        props: [
+            { type: 'hospital_bed', x: 60, y: 470 },
+            { type: 'hospital_bed', x: 200, y: 470 },
+            { type: 'hospital_bed', x: 500, y: 470 },
+            { type: 'iv_stand', x: 260, y: 455 },
+            { type: 'iv_stand', x: 560, y: 455 },
+            { type: 'heart_monitor', x: 100, y: 400 },
+            { type: 'heart_monitor', x: 750, y: 445 },
+            { type: 'red_cross', x: 440, y: 60 },
+            { type: 'medicine_cabinet', x: 380, y: 455 },
+        ],
+        npc: { x: 710, y: 118, shirtColor: '#FFFFFF', hatColor: null, accessory: '🩺' },
+        situation: 'A cidade precisa de um hospital novo. De onde vem o dinheiro?',
+        choices: [
+            { text: '🤝 Dos impostos que todos pagam juntos', good: true },
+            { text: '🤷 Cada um que se vire', good: false }
+        ],
+        goodMsg: 'Certo! Hospital publico e construido com a colaboracao de todos!',
+        badMsg: 'Em Enrolado, vira "OBRA PARADA"...'
+    },
+    {
+        id: 3, name: 'Praca Central', emoji: '🌳', theme: 'park',
+        bgColor: '#1a2a10',
+        worldW: 900, worldH: 540, groundY: 480,
+        playerStart: { x: 840, y: 420 },
+        platforms: [
+            { x: 0, y: 480, w: 900, h: 60 },
+            { x: 720, y: 415, w: 90, h: 16 },
+            { x: 560, y: 360, w: 80, h: 16, moving: true, originX: 560, moveRange: 60 },
+            { x: 380, y: 310, w: 100, h: 16 },
+            { x: 200, y: 260, w: 80, h: 16, moving: true, originX: 200, moveRange: 50 },
+            { x: 50, y: 200, w: 120, h: 16 },
+        ],
+        signs: [
+            { x: 760, y: 450, icon: '⚽', title: 'Bola de Futebol', text: 'Essa bola e da praca publica! Quadras, campos e brinquedos sao pagos com impostos. Cuidar do espaco publico e cuidar do que e de todos!' },
+            { x: 410, y: 450, icon: '🎠', title: 'Parquinho', text: 'Balanco, escorregador, gangorra... tudo construido com verba publica. Quando voce paga imposto, voce paga a diversao das criancas!' },
+            { x: 150, y: 450, icon: '🌻', title: 'Jardim Comunitario', text: 'Esse jardim e mantido pela prefeitura com dinheiro dos impostos. Espaco verde melhora a saude e a felicidade de toda a vizinhanca!' },
+        ],
+        props: [
+            { type: 'tree_big', x: 100, y: 430 },
+            { type: 'tree_big', x: 500, y: 440 },
+            { type: 'tree_big', x: 800, y: 445 },
+            { type: 'bench', x: 300, y: 462 },
+            { type: 'bench', x: 650, y: 462 },
+            { type: 'fountain', x: 450, y: 450 },
+            { type: 'lamp_post', x: 200, y: 400 },
+            { type: 'lamp_post', x: 700, y: 400 },
+            { type: 'ball', x: 350, y: 468 },
+            { type: 'swing', x: 600, y: 430 },
+            { type: 'flowers', x: 150, y: 468 },
+            { type: 'flowers', x: 750, y: 468 },
+        ],
+        npc: { x: 70, y: 158, shirtColor: '#4CAF50', hatColor: '#2E7D32', accessory: '🌿' },
+        situation: 'A praca da cidade esta abandonada e suja. O que fazer?',
+        choices: [
+            { text: '🌿 Reformar com verba publica!', good: true },
+            { text: '😒 Deixar assim, ninguem usa', good: false }
+        ],
+        goodMsg: 'Espaco publico cuidado e cidadania!',
+        badMsg: 'Enrolado pensa assim... e a praca so piora.'
+    },
+    {
+        id: 4, name: 'Estacao do Rio', emoji: '♻️', theme: 'river',
+        bgColor: '#082030',
+        worldW: 920, worldH: 560, groundY: 500,
+        playerStart: { x: 40, y: 440 },
+        platforms: [
+            { x: 0, y: 500, w: 920, h: 60 },
+            { x: 80, y: 430, w: 90, h: 16 },
+            { x: 240, y: 375, w: 80, h: 16, moving: true, originX: 240, moveRange: 65 },
+            { x: 420, y: 320, w: 90, h: 16 },
+            { x: 300, y: 260, w: 80, h: 16, moving: true, originX: 300, moveRange: 55 },
+            { x: 520, y: 210, w: 100, h: 16 },
+            { x: 700, y: 160, w: 110, h: 16 },
+        ],
+        signs: [
+            { x: 130, y: 470, icon: '📈', title: 'Painel de Qualidade', text: 'Qualidade da agua: 94% pura! O tratamento custa R$3 por mil litros. Sem imposto, sem agua limpa. Simples assim!' },
+            { x: 450, y: 470, icon: '🔬', title: 'Laboratorio de Analise', text: 'Aqui testamos se a agua esta boa pra beber. Cada teste custa dinheiro publico. E assim que Sapiencia cuida da saude de todos!' },
+            { x: 750, y: 470, icon: '🐠', title: 'Aquario do Rio', text: 'Quando o rio esta limpo, os peixes voltam! O tratamento de esgoto pago com impostos salva a vida no Rio Precioso.' },
+        ],
+        props: [
+            { type: 'pipe', x: 60, y: 470, w: 80 },
+            { type: 'pipe', x: 350, y: 470, w: 60 },
+            { type: 'pipe', x: 600, y: 470, w: 70 },
+            { type: 'water_tank', x: 750, y: 380 },
+            { type: 'water_tank', x: 200, y: 400 },
+            { type: 'fish', x: 200, y: 510 },
+            { type: 'fish', x: 400, y: 515 },
+            { type: 'fish', x: 700, y: 508 },
+            { type: 'water_wave', y: 530 },
+            { type: 'gauge', x: 500, y: 455 },
+        ],
+        npc: { x: 730, y: 118, shirtColor: '#00897B', hatColor: null, accessory: '🐟' },
+        situation: 'Tem lixo nas ruas e o rio esta poluido. Como resolver?',
+        choices: [
+            { text: '🚛 Coleta de lixo e tratamento de esgoto!', good: true },
+            { text: '🚫 Nao e problema meu', good: false }
+        ],
+        goodMsg: 'Em Sapiencia, o Rio Precioso fica limpo!',
+        badMsg: 'Em Enrolado, o rio vira esgoto...'
+    },
+    {
+        id: 5, name: 'Rodovia Municipal', emoji: '🛣️', theme: 'road',
+        bgColor: '#202010',
+        worldW: 900, worldH: 550, groundY: 490,
+        playerStart: { x: 40, y: 430 },
+        platforms: [
+            { x: 0, y: 490, w: 900, h: 60 },
+            { x: 120, y: 420, w: 90, h: 16 },
+            { x: 300, y: 365, w: 80, h: 16, moving: true, originX: 300, moveRange: 70 },
+            { x: 480, y: 310, w: 100, h: 16 },
+            { x: 340, y: 250, w: 80, h: 16, moving: true, originX: 340, moveRange: 60 },
+            { x: 560, y: 200, w: 100, h: 16 },
+            { x: 700, y: 150, w: 120, h: 16 },
+        ],
+        signs: [
+            { x: 170, y: 460, icon: '📹', title: 'Central de Cameras', text: 'Essa camera monitora o trafego 24h. Sao 47 cameras na cidade, todas pagas com impostos. Mais seguranca pra todo mundo!' },
+            { x: 510, y: 460, icon: '🗺️', title: 'Mapa das Obras', text: 'Rua A: concluida! Rua B: em andamento. Cada metro de asfalto custa R$120. Os impostos que pavimentam o caminho!' },
+            { x: 750, y: 460, icon: '🚦', title: 'Painel de Semaforos', text: 'Semaforos inteligentes reduzem acidentes em 40%. Manutencao e instalacao: tudo com verba publica!' },
+        ],
+        props: [
+            { type: 'cone', x: 80, y: 475 },
+            { type: 'cone', x: 250, y: 475 },
+            { type: 'cone', x: 450, y: 475 },
+            { type: 'cone', x: 600, y: 475 },
+            { type: 'barrier', x: 400, y: 465 },
+            { type: 'truck', x: 750, y: 448 },
+            { type: 'pothole', x: 180, y: 485 },
+            { type: 'pothole', x: 500, y: 485 },
+            { type: 'road_sign', x: 650, y: 380, text: '60' },
+            { type: 'road_sign', x: 300, y: 400, text: '40' },
+            { type: 'camera', x: 150, y: 370 },
+            { type: 'camera', x: 550, y: 370 },
+            { type: 'traffic_light', x: 850, y: 420 },
+        ],
+        npc: { x: 730, y: 108, shirtColor: '#FF9800', hatColor: '#E65100', accessory: '🔧' },
+        situation: 'A estrada esta cheia de buracos. O que fazer?',
+        choices: [
+            { text: '🔧 Investir na manutencao pra todos!', good: true },
+            { text: '🚧 Placa de OBRA PARADA e esquecer', good: false }
+        ],
+        goodMsg: 'Sapiencia cuida das estradas!',
+        badMsg: 'Mais uma obra parada... classico Enrolado!'
+    }
+];
+
+window.LEVELS = LEVELS;

@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#1a3050">
+    <title>Loja do Seu Ze</title>
+    <link rel="stylesheet" href="../css/game.css">
+    <style>
+        /* === CUSTOM SHOP UI === */
+        .shop-ui {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .shop-ui.active { opacity: 1; pointer-events: auto; }
+
+        .shop-panel {
+            background: #fff;
+            border-radius: 16px;
+            max-width: 360px;
+            width: calc(100% - 24px);
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            transform: translateY(20px) scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        .shop-ui.active .shop-panel { transform: translateY(0) scale(1); }
+
+        .shop-header {
+            padding: 14px 16px;
+            font-weight: 700;
+            font-size: 15px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .shop-header .close-btn {
+            margin-left: auto;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: #fff;
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shop-body { padding: 14px 16px; }
+        .shop-body p { font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 10px; }
+
+        /* --- PRODUCT SHELF --- */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .product-card {
+            background: #f8f8f8;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+        .product-card:active { transform: scale(0.96); }
+        .product-card .prod-icon { font-size: 28px; }
+        .product-card .prod-name { font-size: 11px; font-weight: 600; color: #333; margin: 4px 0 2px; }
+        .product-card .prod-price { font-size: 13px; font-weight: 700; color: #2E7D32; }
+        .product-card .prod-tax { font-size: 9px; color: #999; }
+
+        /* --- RECEIPT --- */
+        .receipt {
+            background: #FFFDE7;
+            border: 1px dashed #CCC;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            margin-top: 10px;
+        }
+        .receipt .r-line { display: flex; justify-content: space-between; margin: 2px 0; }
+        .receipt .r-total { border-top: 1px dashed #999; padding-top: 6px; margin-top: 6px; font-weight: 700; }
+        .receipt .r-tax { color: #2E7D32; font-weight: 600; margin-top: 4px; font-size: 10px; }
+
+        /* --- CASH REGISTER --- */
+        .register-screen {
+            background: #1B5E20;
+            border-radius: 8px;
+            padding: 12px;
+            color: #4CAF50;
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            text-align: right;
+            margin-bottom: 10px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .register-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+        .reg-btn {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f5f5f5;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .reg-btn:active { background: #e0e0e0; }
+        .reg-btn.green { background: #C8E6C9; color: #1B5E20; border-color: #A5D6A7; }
+
+        /* --- CARD MACHINE --- */
+        .card-machine {
+            background: #ECEFF1;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            border: 2px solid #B0BEC5;
+        }
+        .card-slot {
+            width: 60%;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            margin: 10px auto;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-inserting {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 6px;
+            background: linear-gradient(90deg, #1565C0, #1976D2);
+            border-radius: 3px;
+            top: 1px;
+            transition: transform 0.5s ease;
+        }
+        .card-inserting.inserted { transform: translateX(-50%) translateY(-2px); }
+        .card-screen {
+            background: #263238;
+            border-radius: 6px;
+            padding: 8px;
+            color: #4CAF50;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-top: 8px;
+            min-height: 30px;
+        }
+        .card-btn {
+            margin-top: 8px;
+            padding: 10px 24px;
+            background: #4CAF50;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: Helvetica, Arial, sans-serif;
+        }
+        .card-btn:active { transform: scale(0.95); }
+        .card-btn:disabled { background: #bbb; }
+
+        /* --- INFO BUBBLE above interactables --- */
+        .interact-bubble {
+            position: fixed;
+            z-index: 15;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            pointer-events: none;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .interact-bubble.visible { opacity: 1; }
+    </style>
+</head>
+<body style="background:#1a3050">
+    <canvas id="gameCanvas"></canvas>
+
+    <a href="../index.html" style="position:fixed;top:10px;right:12px;z-index:15;background:rgba(0,0,0,0.3);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:600;font-family:Helvetica,sans-serif;text-decoration:none;">✕ Sair</a>
+
+    <div class="interact-bubble" id="bubble">Aperte E</div>
+
+    <div class="controls">
+        <div class="dpad">
+            <button class="ctrl-btn" id="btnLeft">◀</button>
+            <button class="ctrl-btn" id="btnRight">▶</button>
+        </div>
+        <div class="jump-area">
+            <button class="jump-btn" id="btnJump">PULO</button>
+        </div>
+    </div>
+
+    <!-- INTERACT BUTTON (mobile) -->
+    <button id="btnInteract" style="position:fixed;right:16px;bottom:96px;z-index:15;width:60px;height:44px;border-radius:12px;border:none;background:rgba(33,150,243,0.6);color:#fff;font-size:18px;font-weight:700;cursor:pointer;display:none;align-items:center;justify-content:center;">👆</button>
+
+    <!-- CUSTOM SHOP UIs -->
+    <div class="shop-ui" id="uiShelf">
+        <div class="shop-panel">
+            <div class="shop-header" style="background:#1565C0">📦 Prateleira de Produtos
+                <button class="close-btn" onclick="closeUI('uiShelf')">✕</button>
+            </div>
+            <div class="shop-body">
+                <p>Cada produto tem imposto no preco. Esse dinheiro volta pra cidade!</p>
+                <div class="product-grid">
+                    <div class="product-card"><div class="prod-icon">🍚</div><div class="prod-name">Arroz 5kg</div><div class="prod-price">R$ 22,90</div><div class="prod-tax">imposto: R$ 3,20</div></div>
+                    <div class="product-card"><div class="prod-icon">🫘</div><div class="prod-name">Feijao 1kg</div><div class="prod-price">R$ 8,50</div><div class="prod-tax">imposto: R$ 1,10</div></div>
+                    <div class="product-card"><div class="prod-icon">🥛</div><div class="prod-name">Leite 1L</div><div class="prod-price">R$ 5,90</div><div class="prod-tax">imposto: R$ 0,85</div></div>
+                    <div class="product-card"><div class="prod-icon">🧴</div><div class="prod-name">Oleo 900ml</div><div class="prod-price">R$ 7,40</div><div class="prod-tax">imposto: R$ 1,50</div></div>
+                    <div class="product-card"><div class="prod-icon">🍞</div><div class="prod-name">Pao frances</div><div class="prod-price">R$ 12,00/kg</div><div class="prod-tax">imposto: R$ 1,80</div></div>
+                    <div class="product-card"><div class="prod-icon">☕</div><div class="prod-name">Cafe 500g</div><div class="prod-price">R$ 15,90</div><div class="prod-tax">imposto: R$ 2,60</div></div>
+                </div>
+                <p style="margin-top:10px;color:#2E7D32;font-weight:600;font-size:11px">💡 Os impostos dos produtos pagam escolas, hospitais e estradas!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="shop-ui" id="uiRegister">
+        <div class="shop-panel">
+            <div class="shop-header" style="background:#E65100">🧮 Caixa Registradora
+                <button class="close-btn" onclick="closeUI('uiRegister')">✕</button>
+            </div>
+            <div class="shop-body" id="registerBody">
+                <!-- filled by JS -->
+            </div>
+        </div>
+    </div>
+
+    <div class="shop-ui" id="uiCard">
+        <div class="shop-panel">
+            <div class="shop-panel">
+                <div class="shop-header" style="background:#1B5E20">💳 Maquininha de Cartao
+                    <button class="close-btn" onclick="closeUI('uiCard')">✕</button>
+                </div>
+                <div class="shop-body" id="cardBody">
+                    <!-- filled by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="shop-ui" id="uiReceipt">
+        <div class="shop-panel">
+            <div class="shop-header" style="background:#4CAF50">🧾 Nota Fiscal
+                <button class="close-btn" onclick="closeUI('uiReceipt')">✕</button>
+            </div>
+            <div class="shop-body" id="receiptBody">
+                <!-- filled by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- NPC DIALOG -->
+    <div class="ui-overlay" id="overlay">
+        <div class="dialog-box" id="dialogBox"></div>
+    </div>
+
+    <script src="../js/engine.js"></script>
+    <script>
+    const E = window.Engine;
+    const progress = E.getProgress();
+    const avatarIdx = progress.avatar || 0;
+    let levelState = 'playing';
+    let npcReached = false;
+    let nearInteractable = null;
+    let wantInteract = false;
+
+    E.currentTheme = 'shop';
+
+    // --- WORLD ---
+    E.worldWidth = 1100;
+    E.worldHeight = 550;
+    E.groundY = 490;
+    E.setPlatforms([
+        { x: 0, y: 490, w: 1100, h: 60 },
+        { x: 120, y: 420, w: 100, h: 16 },
+        { x: 310, y: 370, w: 90, h: 16, moving: true, originX: 310, moveRange: 60 },
+        { x: 520, y: 320, w: 110, h: 16 },
+        { x: 400, y: 260, w: 80, h: 16 },
+        { x: 620, y: 210, w: 90, h: 16, moving: true, originX: 620, moveRange: 50 },
+        { x: 800, y: 160, w: 130, h: 16 },
+    ], 490);
+
+    E.player.x = 40; E.player.y = 430; E.player.vx = 0; E.player.vy = 0;
+
+    // --- NPC ---
+    const npc = { x: 840, y: 118, shirtColor: '#2196F3', hatColor: null, accessory: '🧾' };
+
+    // --- INTERACTABLE OBJECTS ---
+    const interactables = [
+        { id: 'shelf',    x: 70,  y: 450, w: 50, h: 30, icon: '📦', label: 'Prateleira', ui: 'uiShelf' },
+        { id: 'register', x: 250, y: 455, w: 40, h: 28, icon: '🧮', label: 'Caixa',      ui: 'uiRegister' },
+        { id: 'card',     x: 420, y: 458, w: 30, h: 24, icon: '💳', label: 'Cartao',      ui: 'uiCard' },
+        { id: 'receipt',  x: 600, y: 455, w: 35, h: 25, icon: '🧾', label: 'Nota Fiscal', ui: 'uiReceipt' },
+    ];
+
+    // --- PHYSICS OBJECTS (kickable) ---
+    const physObjs = [
+        { x: 350, y: 478, vx: 0, vy: 0, r: 8, color: '#F44336', type: 'can' },
+        { x: 700, y: 478, vx: 0, vy: 0, r: 8, color: '#FF9800', type: 'can' },
+        { x: 500, y: 478, vx: 0, vy: 0, r: 10, color: '#4CAF50', type: 'ball' },
+    ];
+
+    // --- DECORATIVE PROPS ---
+    function drawDecor() {
+        const c = E.ctx;
+
+        // Awning stripes at top
+        for (let ax = -E.camX % 20 - 20; ax < E.W + 20; ax += 20) {
+            c.fillStyle = ax % 40 < 20 ? 'rgba(33,150,243,0.06)' : 'rgba(255,255,255,0.03)';
+            c.fillRect(ax, 0, 20, 14);
+        }
+
+        // Back wall shelves (decorative, not interactable)
+        c.fillStyle = 'rgba(255,255,255,0.04)';
+        for (let row = 0; row < E.H / 22; row++) {
+            for (let col = 0; col < E.W / 44 + 1; col++) {
+                c.fillRect(col * 44 + (row % 2) * 22 - (E.camX * 0.05) % 44, row * 22, 42, 20);
+            }
+        }
+
+        // Hanging lights
+        for (let i = 0; i < 8; i++) {
+            const lx = i * 140 + 60 - (E.camX * 0.3) % 1120;
+            c.strokeStyle = 'rgba(255,200,50,0.1)'; c.lineWidth = 1;
+            c.beginPath(); c.moveTo(lx, 0); c.lineTo(lx, 30); c.stroke();
+            const glow = Math.sin(Date.now() / 600 + i) * 0.08 + 0.12;
+            c.fillStyle = `rgba(255,200,50,${glow})`;
+            c.beginPath(); c.arc(lx, 34, 14, 0, Math.PI * 2); c.fill();
+        }
+
+        // Large shelf units on walls
+        const shelfPositions = [80, 250, 550, 750, 950];
+        for (const sx of shelfPositions) {
+            const dx = sx - E.camX;
+            if (dx < -60 || dx > E.W + 60) continue;
+            // Shelf frame
+            c.fillStyle = '#5D4037';
+            c.fillRect(dx, 320 - E.camY, 4, 170);
+            c.fillRect(dx + 56, 320 - E.camY, 4, 170);
+            // Shelves
+            for (let sh = 0; sh < 4; sh++) {
+                const sy = 330 + sh * 42 - E.camY;
+                c.fillStyle = '#8D6E63';
+                c.fillRect(dx, sy, 60, 4);
+                // Random items
+                const items = ['#E53935','#1E88E5','#FDD835','#43A047','#FB8C00','#8E24AA'];
+                for (let it = 0; it < 4; it++) {
+                    c.fillStyle = items[(sx + sh + it) % items.length];
+                    const iw = 8 + (it * 3) % 6;
+                    const ih = 12 + (it * 7) % 8;
+                    c.fillRect(dx + 6 + it * 13, sy - ih, iw, ih);
+                }
+            }
+        }
+
+        // Barrels
+        for (const bx of [170, 450, 850]) {
+            const dx = bx - E.camX;
+            if (dx < -30 || dx > E.W + 30) continue;
+            c.fillStyle = '#6D4C41';
+            c.fillRect(dx, 462 - E.camY, 22, 28);
+            c.strokeStyle = '#4E342E'; c.lineWidth = 1.5;
+            c.strokeRect(dx, 462 - E.camY, 22, 28);
+            c.strokeStyle = '#8D6E63';
+            c.beginPath(); c.moveTo(dx, 472 - E.camY); c.lineTo(dx + 22, 472 - E.camY); c.stroke();
+            c.beginPath(); c.moveTo(dx, 480 - E.camY); c.lineTo(dx + 22, 480 - E.camY); c.stroke();
+        }
+    }
+
+    // --- DRAW INTERACTABLE OBJECTS ---
+    function drawInteractables() {
+        const c = E.ctx;
+        for (const obj of interactables) {
+            const x = obj.x - E.camX;
+            const y = obj.y - E.camY;
+            if (x < -50 || x > E.W + 50) continue;
+
+            // Object body
+            c.fillStyle = 'rgba(255,255,255,0.1)';
+            c.beginPath(); c.roundRect(x - 4, y - 4, obj.w + 8, obj.h + 8, 8); c.fill();
+
+            // Icon
+            c.font = '20px sans-serif';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(obj.icon, x + obj.w / 2, y + obj.h / 2);
+
+            // Glow if near
+            if (nearInteractable === obj) {
+                const pulse = Math.sin(Date.now() / 300) * 0.2 + 0.4;
+                c.strokeStyle = `rgba(255,235,59,${pulse})`;
+                c.lineWidth = 2;
+                c.beginPath(); c.roundRect(x - 6, y - 6, obj.w + 12, obj.h + 12, 10); c.stroke();
+            }
+        }
+    }
+
+    // --- PHYSICS OBJECTS ---
+    function updatePhysObjs() {
+        const px = E.player.x + E.player.w / 2;
+        const py = E.player.y + E.player.h;
+
+        for (const obj of physObjs) {
+            // Player kick
+            const dx = obj.x - px;
+            const dy = obj.y - py + obj.r;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < obj.r + 14) {
+                const force = 3;
+                obj.vx += (dx / dist) * force;
+                obj.vy -= 2;
+            }
+
+            // Physics
+            obj.vy += 0.3;
+            obj.x += obj.vx;
+            obj.y += obj.vy;
+            obj.vx *= 0.95;
+
+            // Floor
+            if (obj.y + obj.r > E.groundY) {
+                obj.y = E.groundY - obj.r;
+                obj.vy *= -0.5;
+                if (Math.abs(obj.vy) < 0.5) obj.vy = 0;
+            }
+
+            // Walls
+            if (obj.x < obj.r) { obj.x = obj.r; obj.vx *= -0.6; }
+            if (obj.x > E.worldWidth - obj.r) { obj.x = E.worldWidth - obj.r; obj.vx *= -0.6; }
+        }
+    }
+
+    function drawPhysObjs() {
+        const c = E.ctx;
+        for (const obj of physObjs) {
+            const x = obj.x - E.camX;
+            const y = obj.y - E.camY;
+
+            if (obj.type === 'ball') {
+                c.fillStyle = obj.color;
+                c.beginPath(); c.arc(x, y, obj.r, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 1;
+                c.beginPath(); c.arc(x, y, obj.r, 0, Math.PI * 2); c.stroke();
+                c.fillStyle = '#fff';
+                c.beginPath(); c.arc(x - 2, y - 2, obj.r * 0.3, 0, Math.PI * 2); c.fill();
+            } else {
+                // Can
+                c.fillStyle = obj.color;
+                c.fillRect(x - 5, y - 12, 10, 12);
+                c.fillStyle = '#fff';
+                c.fillRect(x - 5, y - 8, 10, 3);
+                c.strokeStyle = 'rgba(0,0,0,0.2)'; c.lineWidth = 0.5;
+                c.strokeRect(x - 5, y - 12, 10, 12);
+            }
+        }
+    }
+
+    // --- INTERACTION CHECK ---
+    function checkInteraction() {
+        nearInteractable = null;
+        const px = E.player.x + E.player.w / 2;
+        const py = E.player.y + E.player.h / 2;
+
+        for (const obj of interactables) {
+            const cx = obj.x + obj.w / 2;
+            const cy = obj.y + obj.h / 2;
+            if (Math.abs(px - cx) < 45 && Math.abs(py - cy) < 50) {
+                nearInteractable = obj;
+                break;
+            }
+        }
+
+        const bubble = document.getElementById('bubble');
+        const btnInteract = document.getElementById('btnInteract');
+
+        if (nearInteractable) {
+            // Position bubble above object
+            const sx = nearInteractable.x + nearInteractable.w / 2 - E.camX;
+            const sy = nearInteractable.y - 20 - E.camY;
+            bubble.style.left = sx + 'px';
+            bubble.style.top = sy + 'px';
+            bubble.style.transform = 'translateX(-50%)';
+            bubble.textContent = nearInteractable.label;
+            bubble.classList.add('visible');
+            btnInteract.style.display = 'flex';
+
+            if (wantInteract) {
+                openUI(nearInteractable.ui);
+                wantInteract = false;
+            }
+        } else {
+            bubble.classList.remove('visible');
+            btnInteract.style.display = 'none';
+        }
+        wantInteract = false;
+    }
+
+    // --- UI OPEN/CLOSE ---
+    function openUI(id) {
+        levelState = 'ui';
+        document.getElementById(id).classList.add('active');
+        if (id === 'uiRegister') initRegister();
+        if (id === 'uiCard') initCard();
+        if (id === 'uiReceipt') initReceipt();
+    }
+
+    window.closeUI = function(id) {
+        document.getElementById(id).classList.remove('active');
+        levelState = 'playing';
+    };
+
+    // --- CASH REGISTER ---
+    let registerTotal = 0;
+    function initRegister() {
+        registerTotal = 0;
+        const prices = [22.90, 8.50, 5.90, 7.40, 12.00, 15.90];
+        const picked = [];
+        for (let i = 0; i < 3; i++) picked.push(prices[Math.floor(Math.random() * prices.length)]);
+        registerTotal = picked.reduce((a, b) => a + b, 0);
+
+        document.getElementById('registerBody').innerHTML = `
+            <div class="register-screen" id="regScreen">R$ 0,00</div>
+            <p style="font-size:11px;color:#666;margin-bottom:8px">Digite o valor total: R$ ${registerTotal.toFixed(2).replace('.', ',')}</p>
+            <div class="register-buttons">
+                ${[1,2,3,4,5,6,7,8,9,'.',0,'⌫'].map(k => `
+                    <button class="reg-btn ${k === '⌫' ? '' : ''}" onclick="regKey('${k}')">${k}</button>
+                `).join('')}
+            </div>
+            <button class="reg-btn green" style="width:100%;margin-top:8px" onclick="regConfirm()">✓ Confirmar</button>
+            <p id="regMsg" style="font-size:11px;color:#999;margin-top:6px;min-height:16px"></p>
+        `;
+    }
+
+    let regInput = '';
+    window.regKey = function(k) {
+        if (k === '⌫') regInput = regInput.slice(0, -1);
+        else regInput += k;
+        document.getElementById('regScreen').textContent = 'R$ ' + (regInput || '0,00');
+    };
+
+    window.regConfirm = function() {
+        const val = parseFloat(regInput.replace(',', '.'));
+        const msg = document.getElementById('regMsg');
+        if (Math.abs(val - registerTotal) < 0.01) {
+            msg.style.color = '#2E7D32';
+            msg.textContent = '✅ Correto! Cada centavo desse imposto ajuda a cidade!';
+        } else {
+            msg.style.color = '#C62828';
+            msg.textContent = '❌ Valor errado! Tente de novo.';
+        }
+        regInput = '';
+    };
+
+    // --- CARD MACHINE ---
+    function initCard() {
+        document.getElementById('cardBody').innerHTML = `
+            <div class="card-machine">
+                <p style="font-size:11px;color:#666;margin-bottom:6px">Passe o cartao para pagar com nota fiscal</p>
+                <div class="card-slot">
+                    <div class="card-inserting" id="cardAnim"></div>
+                </div>
+                <div class="card-screen" id="cardScreen">AGUARDANDO CARTAO...</div>
+                <button class="card-btn" id="cardSwipe" onclick="swipeCard()">Passar Cartao</button>
+            </div>
+        `;
+    }
+
+    let cardStep = 0;
+    window.swipeCard = function() {
+        const screen = document.getElementById('cardScreen');
+        const anim = document.getElementById('cardAnim');
+        const btn = document.getElementById('cardSwipe');
+
+        if (cardStep === 0) {
+            anim.classList.add('inserted');
+            screen.textContent = 'LENDO CARTAO...';
+            btn.disabled = true;
+            setTimeout(() => {
+                screen.textContent = 'VALOR: R$ 44,70';
+                btn.disabled = false;
+                btn.textContent = 'Confirmar';
+                cardStep = 1;
+            }, 1200);
+        } else if (cardStep === 1) {
+            screen.textContent = 'PROCESSANDO...';
+            btn.disabled = true;
+            setTimeout(() => {
+                screen.innerHTML = 'APROVADO ✓<br><span style="font-size:9px">Imposto recolhido: R$ 8,25</span>';
+                screen.style.color = '#4CAF50';
+                btn.textContent = 'Fechar';
+                btn.disabled = false;
+                cardStep = 2;
+            }, 1500);
+        } else {
+            closeUI('uiCard');
+            cardStep = 0;
+        }
+    };
+
+    // --- RECEIPT ---
+    function initReceipt() {
+        document.getElementById('receiptBody').innerHTML = `
+            <p>Veja pra onde vai o imposto de cada compra:</p>
+            <div class="receipt">
+                <div style="text-align:center;font-weight:700;margin-bottom:6px">NOTA FISCAL - LOJA DO SEU ZE</div>
+                <div class="r-line"><span>Arroz 5kg</span><span>R$ 22,90</span></div>
+                <div class="r-line"><span>Feijao 1kg</span><span>R$ 8,50</span></div>
+                <div class="r-line"><span>Leite 1L</span><span>R$ 5,90</span></div>
+                <div class="r-line"><span>Cafe 500g</span><span>R$ 15,90</span></div>
+                <div class="r-line r-total"><span>TOTAL</span><span>R$ 53,20</span></div>
+                <div class="r-tax">💚 Imposto recolhido: R$ 9,15</div>
+            </div>
+            <div style="margin-top:10px;background:#E8F5E9;border-radius:8px;padding:10px">
+                <p style="font-size:11px;color:#1B5E20;margin:0;font-weight:600">Pra onde vai o imposto:</p>
+                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+                    <span style="background:#C8E6C9;padding:3px 8px;border-radius:12px;font-size:10px">🏫 Escola R$2,29</span>
+                    <span style="background:#C8E6C9;padding:3px 8px;border-radius:12px;font-size:10px">🏥 Saude R$1,83</span>
+                    <span style="background:#C8E6C9;padding:3px 8px;border-radius:12px;font-size:10px">🛣️ Estrada R$1,10</span>
+                    <span style="background:#C8E6C9;padding:3px 8px;border-radius:12px;font-size:10px">🛡️ Seguranca R$0,92</span>
+                    <span style="background:#C8E6C9;padding:3px 8px;border-radius:12px;font-size:10px">🌳 Cultura R$0,46</span>
+                    <span style="background:#C8E6C9;padding:3px 8px;border-radius:12px;font-size:10px">⚙️ Outros R$2,55</span>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- INPUT ---
+    document.addEventListener('keydown', ev => {
+        if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === ' ') { E.keys.jump = true; ev.preventDefault(); }
+        if (ev.key === 'e' || ev.key === 'E') wantInteract = true;
+    });
+    document.addEventListener('keyup', ev => {
+        if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === ' ') E.keys.jump = false;
+    });
+
+    document.getElementById('btnInteract').addEventListener('touchstart', ev => { ev.preventDefault(); wantInteract = true; }, { passive: false });
+    document.getElementById('btnInteract').addEventListener('mousedown', () => { wantInteract = true; });
+
+    // --- NPC ---
+    function showNPCDialog() {
+        levelState = 'dialog';
+        npcReached = true;
+        const choices = [
+            { text: '🧾 Exigir a nota fiscal, e um direito!', good: true },
+            { text: '🤑 Aceitar sem nota, economia!', good: false }
+        ];
+        if (Math.random() > 0.5) choices.reverse();
+        E.showDialog(`
+            <div class="npc-icon">🏪</div>
+            <h2>Seu Ze</h2>
+            <p>O comerciante oferece desconto se voce nao pedir nota fiscal. O que fazer?</p>
+            ${choices.map(c => `<button class="choice-btn" onclick="makeChoice(${c.good})">${c.text}</button>`).join('')}
+        `);
+    }
+
+    window.makeChoice = function(isGood) {
+        const prog = E.getProgress();
+        prog.answers.push(isGood);
+        E.saveProgress(prog);
+        E.showDialog(`
+            <div class="npc-icon">${isGood ? '✅' : '❌'}</div>
+            <h2>${isGood ? 'Boa escolha!' : 'Hmm...'}</h2>
+            <p>${isGood ? 'Nota fiscal garante que os impostos cheguem onde devem!' : 'Sem nota, o imposto nao chega... Enrolado agradece!'}</p>
+            <button class="btn-action" onclick="window.location.href='../index.html'">Voltar pra cidade</button>
+        `);
+    };
+
+    // --- DRAW BG ---
+    function drawBg() {
+        const c = E.ctx;
+        const grad = c.createLinearGradient(0, 0, 0, E.H);
+        grad.addColorStop(0, '#1a3050');
+        grad.addColorStop(1, '#0d1a28');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, E.W, E.H);
+    }
+
+    // --- MAIN LOOP ---
+    function loop() {
+        E.ctx.clearRect(0, 0, E.W, E.H);
+
+        if (levelState === 'playing') {
+            E.updateMovingPlatforms();
+            E.updatePlayer();
+            E.updateCamera();
+            updatePhysObjs();
+            checkInteraction();
+            if (!npcReached && E.isNearNPC(npc)) showNPCDialog();
+        }
+
+        drawBg();
+        drawDecor();
+
+        for (const p of E.platforms) E.drawPlatform(p);
+
+        drawPhysObjs();
+        drawInteractables();
+
+        if (!npcReached) E.drawNPC(npc);
+
+        E.drawPlayer(E.AVATARS[avatarIdx]);
+
+        requestAnimationFrame(loop);
+    }
+
+    E.setupDpad();
+    loop();
+    </script>
+</body>
+</html>

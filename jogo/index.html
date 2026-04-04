@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#87CEEB">
+    <title>Sapiencia e Enrolado</title>
+    <link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-bar" id="hudBar"></div>
+    <div class="hud-label" id="hudLabel"></div>
+    <button id="btnReset" onclick="if(confirm('Reiniciar o jogo?')){localStorage.removeItem('sapiencia_progress');location.reload();}" style="position:fixed;top:10px;right:12px;z-index:15;background:rgba(0,0,0,0.3);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:600;font-family:Helvetica,Arial,sans-serif;cursor:pointer;-webkit-appearance:none;">🔄 Reiniciar</button>
+    <div class="enter-prompt" id="enterPrompt">Tecla E ou botao ENTRAR</div>
+
+    <div class="controls">
+        <div class="dpad">
+            <button class="ctrl-btn" id="btnLeft">◀</button>
+            <button class="ctrl-btn" id="btnRight">▶</button>
+        </div>
+        <div class="jump-area">
+            <button class="jump-btn" id="btnJump">PULO</button>
+        </div>
+        <div class="enter-btn-area">
+            <button class="enter-btn" id="btnEnter">ENTRAR</button>
+        </div>
+    </div>
+
+    <div class="ui-overlay" id="overlay">
+        <div class="dialog-box" id="dialogBox"></div>
+    </div>
+
+    <script src="js/engine.js"></script>
+    <script src="js/levels.js"></script>
+    <script>
+    const E = window.Engine;
+    const progress = E.getProgress();
+
+    // --- STATE ---
+    let gameState = progress.avatar >= 0 && progress.answers && progress.answers.length > 0 ? 'playing' : 'select';
+    let avatarIdx = progress.avatar || 0;
+    let nearBuilding = -1;
+
+    // --- WORLD CONFIG ---
+    const WORLD_W = 2400;
+    const WORLD_H = 500;
+    E.worldWidth = WORLD_W;
+    E.worldHeight = WORLD_H;
+
+    const GROUND_Y = 380;
+    E.groundY = GROUND_Y;
+
+    // Buildings in the overworld
+    const buildings = LEVELS.map((lv, i) => ({
+        x: 200 + i * 360,
+        y: GROUND_Y - 80,
+        w: 70,
+        h: 80,
+        doorX: 200 + i * 360 + 25,
+        doorW: 20,
+        emoji: lv.emoji,
+        name: lv.name,
+        levelId: i
+    }));
+
+    // Ground platforms (just the floor)
+    E.setPlatforms([
+        { x: 0, y: GROUND_Y, w: WORLD_W, h: 120, color: '#4CAF50', topColor: '#66BB6A' }
+    ], GROUND_Y);
+
+    // --- INIT PLAYER ---
+    E.player.x = progress.answers ? 200 + progress.answers.length * 360 - 100 : 80;
+    E.player.y = GROUND_Y - E.player.h;
+
+    // --- AVATAR SELECT ---
+    function showAvatarSelect() {
+        gameState = 'select';
+        E.showDialog(`
+            <h2>Sapiencia e Enrolado</h2>
+            <p>Voce e o novo prefeito! Escolha seu personagem, caminhe pela cidade e tome decisoes que vao mudar o destino do povoado.</p>
+            <div class="avatar-grid" id="avatarGrid">
+                ${E.AVATARS.map((av, i) => `
+                    <button class="avatar-option" onclick="selectAvatar(${i})">
+                        <canvas id="avCanvas${i}" width="50" height="70" style="width:50px;height:70px"></canvas>
+                        <span class="av-name">${av.name}</span>
+                    </button>
+                `).join('')}
+            </div>
+        `);
+
+        // Draw each avatar preview
+        setTimeout(() => {
+            E.AVATARS.forEach((av, i) => {
+                const c = document.getElementById('avCanvas' + i);
+                if (!c) return;
+                const savedCtx = E.ctx;
+                const savedCamX = E.camX;
+                const savedCamY = E.camY;
+                const savedPlayer = { ...E.player };
+
+                // Temporarily use the mini canvas
+                const miniCtx = c.getContext('2d');
+                // Draw on main canvas at known position then... nah, just draw manually
+                miniCtx.clearRect(0, 0, 50, 70);
+                miniCtx.save();
+                miniCtx.translate(25, 65);
+
+                // Mini version of the character
+                if (av.wheelchair) {
+                    // Wheels
+                    miniCtx.strokeStyle = '#555'; miniCtx.lineWidth = 1.5;
+                    miniCtx.beginPath(); miniCtx.arc(-1, -5, 7, 0, Math.PI * 2); miniCtx.stroke();
+                    miniCtx.beginPath(); miniCtx.arc(9, -3, 3, 0, Math.PI * 2); miniCtx.stroke();
+                    miniCtx.fillStyle = '#333'; miniCtx.fillRect(-6, -14, 14, 3);
+                    miniCtx.fillRect(-6, -26, 2, 14);
+                    miniCtx.fillStyle = av.shirt; miniCtx.strokeStyle = '#1a1a1a'; miniCtx.lineWidth = 1.5;
+                    miniCtx.fillRect(-4, -24, 12, 11);
+                    miniCtx.strokeRect(-4, -24, 12, 11);
+                    miniCtx.fillStyle = av.skin; miniCtx.beginPath(); miniCtx.arc(2, -32, 8, 0, Math.PI * 2); miniCtx.fill(); miniCtx.stroke();
+                    miniCtx.fillStyle = av.hair; miniCtx.beginPath(); miniCtx.arc(2, -36, 8, Math.PI, 0); miniCtx.fill();
+                    miniCtx.fillRect(-6, -36, 3, 12); miniCtx.fillRect(7, -36, 3, 12);
+                    miniCtx.fillStyle = '#1a1a1a';
+                    miniCtx.beginPath(); miniCtx.arc(0, -33, 1.2, 0, Math.PI*2); miniCtx.arc(5, -33, 1.2, 0, Math.PI*2); miniCtx.fill();
+                } else {
+                    // Legs
+                    miniCtx.strokeStyle = av.pants || '#333'; miniCtx.lineWidth = 3; miniCtx.lineCap = 'round';
+                    miniCtx.beginPath(); miniCtx.moveTo(-3, -13); miniCtx.lineTo(-3, -2); miniCtx.stroke();
+                    miniCtx.beginPath(); miniCtx.moveTo(3, -13); miniCtx.lineTo(3, -2); miniCtx.stroke();
+                    miniCtx.fillStyle = '#1a1a1a'; miniCtx.fillRect(-5, -4, 5, 3); miniCtx.fillRect(1, -4, 5, 3);
+                    miniCtx.fillStyle = av.shirt; miniCtx.strokeStyle = '#1a1a1a'; miniCtx.lineWidth = 1.5;
+                    miniCtx.beginPath(); miniCtx.roundRect(-7, -28, 14, 16, 2); miniCtx.fill(); miniCtx.stroke();
+                    miniCtx.fillStyle = av.skin; miniCtx.beginPath(); miniCtx.arc(0, -36, 8, 0, Math.PI * 2); miniCtx.fill(); miniCtx.stroke();
+                    miniCtx.fillStyle = av.hair;
+                    if (av.hairStyle === 'spiky') {
+                        miniCtx.beginPath(); miniCtx.moveTo(-8,-36); miniCtx.lineTo(-5,-48); miniCtx.lineTo(-1,-38); miniCtx.lineTo(2,-50); miniCtx.lineTo(5,-38); miniCtx.lineTo(8,-46); miniCtx.lineTo(8,-36); miniCtx.fill();
+                    } else if (av.hairStyle === 'ponytail') {
+                        miniCtx.beginPath(); miniCtx.arc(0, -40, 8, Math.PI, 0); miniCtx.fill();
+                        miniCtx.beginPath(); miniCtx.moveTo(6,-42); miniCtx.quadraticCurveTo(14,-38,12,-30); miniCtx.quadraticCurveTo(10,-26,7,-32); miniCtx.fill();
+                    } else {
+                        miniCtx.beginPath(); miniCtx.arc(0, -40, 8, Math.PI, 0); miniCtx.fill();
+                    }
+                    miniCtx.fillStyle = av.special === 'blue' ? '#1565C0' : '#1a1a1a';
+                    miniCtx.beginPath(); miniCtx.arc(-3, -37, 1.2, 0, Math.PI*2); miniCtx.arc(3, -37, 1.2, 0, Math.PI*2); miniCtx.fill();
+                }
+                miniCtx.restore();
+            });
+        }, 50);
+    }
+
+    window.selectAvatar = function(i) {
+        avatarIdx = i;
+        gameState = 'playing';
+        E.hideDialog();
+        E.saveProgress({ avatar: i, answers: [] });
+        document.querySelector('.controls').classList.add('visible');
+        updateHUD();
+    };
+
+    // --- HUD ---
+    function updateHUD() {
+        const prog = E.getProgress();
+        const bar = document.getElementById('hudBar');
+        const label = document.getElementById('hudLabel');
+        bar.innerHTML = '';
+        for (let i = 0; i < LEVELS.length; i++) {
+            const dot = document.createElement('div');
+            dot.className = 'hud-dot';
+            if (i < prog.answers.length) dot.classList.add(prog.answers[i] ? 'good' : 'bad');
+            bar.appendChild(dot);
+        }
+        const score = prog.answers.filter(a => a).length;
+        label.textContent = `⭐ ${score}`;
+    }
+
+    // --- ENTER BUILDING ---
+    let wantEnter = false;
+
+    // Dedicated "enter" key (E key on keyboard)
+    document.addEventListener('keydown', e => {
+        if (e.key === 'e' || e.key === 'E') wantEnter = true;
+    });
+
+    // Bind enter button (mobile)
+    const btnEnter = document.getElementById('btnEnter');
+    if (btnEnter) {
+        btnEnter.addEventListener('touchstart', e => { e.preventDefault(); wantEnter = true; }, { passive: false });
+        btnEnter.addEventListener('mousedown', () => { wantEnter = true; });
+    }
+
+    function checkEnterBuilding() {
+        const prog = E.getProgress();
+        const nextLevel = prog.answers.length;
+
+        nearBuilding = -1;
+        for (let i = 0; i < buildings.length; i++) {
+            const b = buildings[i];
+            const px = E.player.x + E.player.w / 2;
+            if (px >= b.x - 15 && px <= b.x + b.w + 15 && E.player.onGround) {
+                if (i === nextLevel) {
+                    nearBuilding = i;
+                    break;
+                }
+            }
+        }
+
+        const prompt = document.getElementById('enterPrompt');
+        const enterBtnEl = document.getElementById('btnEnter');
+
+        if (nearBuilding >= 0) {
+            prompt.classList.add('visible');
+            if (enterBtnEl) enterBtnEl.classList.add('visible');
+
+            if (wantEnter) {
+                window.location.href = `level.html?id=${nearBuilding}`;
+                return;
+            }
+        } else {
+            prompt.classList.remove('visible');
+            if (enterBtnEl) enterBtnEl.classList.remove('visible');
+        }
+        wantEnter = false;
+    }
+
+    // --- CHECK COMPLETION ---
+    function checkAllDone() {
+        const prog = E.getProgress();
+        if (prog.answers.length >= LEVELS.length && gameState === 'playing') {
+            gameState = 'result';
+            const score = prog.answers.filter(a => a).length;
+            const total = LEVELS.length;
+            let title, msg;
+
+            if (score >= 5) {
+                title = '🎉 Sua cidade virou Sapiencia!';
+                msg = 'Parabens! Voce entendeu que os impostos sao de todos. Sua cidade tem escolas, hospitais e o Rio Precioso brilha!';
+            } else if (score >= 3) {
+                title = '🤔 Quase la...';
+                msg = 'Algumas escolhas foram boas, outras nem tanto. Que tal tentar de novo?';
+            } else {
+                title = '😬 Virou Enrolado!';
+                msg = 'As escolhas nao foram as melhores. Bora tentar de novo?';
+            }
+
+            const stars = '⭐'.repeat(score) + '☆'.repeat(total - score);
+
+            E.showDialog(`
+                <h2>${title}</h2>
+                <div class="result-stars">${stars}</div>
+                <p>${msg}</p>
+                <button class="btn-action" onclick="restartGame()">Jogar de novo</button>
+                <br>
+                <a href="https://www.rodrigomunari.com.br/" target="_blank" class="btn-action secondary">Conhecer Rodrigo Munari</a>
+            `);
+        }
+    }
+
+    window.restartGame = function() {
+        E.resetProgress();
+        E.saveProgress({ avatar: avatarIdx, answers: [] });
+        E.player.x = 80;
+        E.player.y = GROUND_Y - E.player.h;
+        gameState = 'playing';
+        E.hideDialog();
+        updateHUD();
+    };
+
+    // --- DRAW WORLD ---
+    function drawSky() {
+        const prog = E.getProgress();
+        const bad = prog.answers.filter(a => !a).length;
+        const mood = prog.answers.length > 0 ? bad / prog.answers.length : 0;
+
+        const grad = E.ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        const r1 = Math.round(135 + mood * 40), g1 = Math.round(206 - mood * 80), b1 = Math.round(235 - mood * 80);
+        const r2 = Math.round(176 + mood * 30), g2 = Math.round(224 - mood * 60), b2 = Math.round(240 - mood * 60);
+        grad.addColorStop(0, `rgb(${r1},${g1},${b1})`);
+        grad.addColorStop(1, `rgb(${r2},${g2},${b2})`);
+        E.ctx.fillStyle = grad;
+        E.ctx.fillRect(0, 0, E.W, GROUND_Y);
+
+        // Clouds
+        E.ctx.fillStyle = `rgba(255,255,255,${0.6 - mood * 0.3})`;
+        for (let i = 0; i < 6; i++) {
+            const cx = ((i * 500 + 100 - E.camX * 0.15) % (E.W + 200)) - 100;
+            const cy = 30 + i * 25 + Math.sin(Date.now() / 4000 + i) * 6;
+            drawCloud(cx, cy, 22 + i * 4);
+        }
+    }
+
+    function drawCloud(x, y, r) {
+        E.ctx.beginPath();
+        E.ctx.arc(x, y, r, 0, Math.PI * 2);
+        E.ctx.arc(x + r * 0.7, y - r * 0.2, r * 0.6, 0, Math.PI * 2);
+        E.ctx.arc(x - r * 0.5, y, r * 0.5, 0, Math.PI * 2);
+        E.ctx.fill();
+    }
+
+    function drawMountains() {
+        E.ctx.fillStyle = '#2E7D32';
+        for (let i = 0; i < 8; i++) {
+            const mx = i * 300 - (E.camX * 0.25) % 2400 - 150;
+            E.ctx.beginPath();
+            E.ctx.moveTo(mx - 150, GROUND_Y);
+            E.ctx.lineTo(mx, GROUND_Y - 60 - Math.sin(i * 1.5) * 30);
+            E.ctx.lineTo(mx + 150, GROUND_Y);
+            E.ctx.fill();
+        }
+        E.ctx.fillStyle = '#388E3C';
+        for (let i = 0; i < 10; i++) {
+            const mx = i * 220 - (E.camX * 0.4) % 2200 - 100;
+            E.ctx.beginPath();
+            E.ctx.moveTo(mx - 110, GROUND_Y);
+            E.ctx.lineTo(mx, GROUND_Y - 35 - Math.sin(i * 2.1) * 20);
+            E.ctx.lineTo(mx + 110, GROUND_Y);
+            E.ctx.fill();
+        }
+    }
+
+    function drawRiver() {
+        const ry = GROUND_Y + 50;
+        E.ctx.fillStyle = '#4FC3F7';
+        E.ctx.beginPath();
+        E.ctx.moveTo(0, ry);
+        for (let x = 0; x <= E.W; x += 4) {
+            E.ctx.lineTo(x, ry + Math.sin((x + E.camX) * 0.02 + Date.now() / 800) * 3);
+        }
+        E.ctx.lineTo(E.W, ry + 18);
+        E.ctx.lineTo(0, ry + 18);
+        E.ctx.closePath();
+        E.ctx.fill();
+    }
+
+    // Each building style
+    const buildingStyles = [
+        { // Comerciante - loja com toldo listrado
+            wall: '#E3F2FD', wallDone: '#C8E6C9', wallBad: '#FFCDD2',
+            roof: '#1565C0', accent: '#1976D2', stripe: '#BBDEFB',
+            draw(c, x, y, w, h, done, good) {
+                // Toldo listrado
+                c.fillStyle = this.roof;
+                c.fillRect(x - 6, y - 4, w + 12, 12);
+                for (let s = 0; s < w + 12; s += 10) {
+                    c.fillStyle = s % 20 < 10 ? '#fff' : this.roof;
+                    c.fillRect(x - 6 + s, y + 4, 10, 8);
+                }
+                // Vitrine
+                c.fillStyle = '#B3E5FC';
+                c.fillRect(x + 6, y + 18, w - 12, 20);
+                c.strokeStyle = '#0D47A1';
+                c.lineWidth = 1;
+                c.strokeRect(x + 6, y + 18, w - 12, 20);
+                // Prateleiras na vitrine
+                c.strokeStyle = '#90CAF9';
+                c.beginPath(); c.moveTo(x + 8, y + 28); c.lineTo(x + w - 8, y + 28); c.stroke();
+            }
+        },
+        { // Cofre Publico - banco/cofre
+            wall: '#F3E5F5', wallDone: '#C8E6C9', wallBad: '#FFCDD2',
+            roof: '#6A1B9A', accent: '#8E24AA',
+            draw(c, x, y, w, h, done, good) {
+                // Colunas gregas
+                c.fillStyle = '#E1BEE7';
+                c.fillRect(x + 4, y + 5, 8, h - 5);
+                c.fillRect(x + w - 12, y + 5, 8, h - 5);
+                // Topo triangular (frontão)
+                c.fillStyle = this.roof;
+                c.beginPath();
+                c.moveTo(x - 4, y);
+                c.lineTo(x + w / 2, y - 22);
+                c.lineTo(x + w + 4, y);
+                c.fill();
+                // Cifrao
+                c.font = 'bold 18px Helvetica';
+                c.fillStyle = '#FFD600';
+                c.textAlign = 'center';
+                c.fillText('$', x + w / 2, y + 45);
+            }
+        },
+        { // Hospital - cruz vermelha, predio alto
+            wall: '#FFFFFF', wallDone: '#C8E6C9', wallBad: '#FFCDD2',
+            roof: '#C62828', accent: '#E53935',
+            draw(c, x, y, w, h, done, good) {
+                // Topo flat com borda
+                c.fillStyle = this.roof;
+                c.fillRect(x - 2, y - 4, w + 4, 10);
+                // Cruz vermelha
+                c.fillStyle = '#C62828';
+                c.fillRect(x + w/2 - 3, y + 14, 6, 18);
+                c.fillRect(x + w/2 - 9, y + 20, 18, 6);
+                // Janelas de hospital (grade)
+                c.fillStyle = '#BBDEFB';
+                for (let row = 0; row < 2; row++) {
+                    c.fillRect(x + 6, y + 40 + row * 16, 10, 10);
+                    c.fillRect(x + w - 16, y + 40 + row * 16, 10, 10);
+                }
+            }
+        },
+        { // Praça - parque/quiosque
+            wall: '#F1F8E9', wallDone: '#C8E6C9', wallBad: '#FFCDD2',
+            roof: '#33691E', accent: '#558B2F',
+            draw(c, x, y, w, h, done, good) {
+                // Telhado tipo gazebo
+                c.fillStyle = '#558B2F';
+                c.beginPath();
+                c.moveTo(x - 10, y + 4);
+                c.lineTo(x + w / 2, y - 24);
+                c.lineTo(x + w + 10, y + 4);
+                c.fill();
+                c.fillStyle = '#33691E';
+                c.beginPath();
+                c.moveTo(x - 6, y + 4);
+                c.lineTo(x + w / 2, y - 18);
+                c.lineTo(x + w + 6, y + 4);
+                c.fill();
+                // Arvore ao lado
+                c.fillStyle = '#5D4037';
+                c.fillRect(x + w + 10, y + h - 30, 4, 30);
+                c.fillStyle = '#4CAF50';
+                c.beginPath();
+                c.arc(x + w + 12, y + h - 38, 14, 0, Math.PI * 2);
+                c.fill();
+                // Banco
+                c.fillStyle = '#8D6E63';
+                c.fillRect(x + 10, y + h - 12, 20, 4);
+                c.fillRect(x + 12, y + h - 12, 2, 12);
+                c.fillRect(x + 28, y + h - 12, 2, 12);
+            }
+        },
+        { // Rio - estação de tratamento
+            wall: '#E0F7FA', wallDone: '#C8E6C9', wallBad: '#FFCDD2',
+            roof: '#00838F', accent: '#0097A7',
+            draw(c, x, y, w, h, done, good) {
+                // Teto industrial
+                c.fillStyle = '#00838F';
+                c.fillRect(x - 4, y - 2, w + 8, 8);
+                // Chaminé
+                c.fillStyle = '#546E7A';
+                c.fillRect(x + 10, y - 20, 8, 20);
+                // Gotinha de agua
+                c.fillStyle = '#29B6F6';
+                const dy = Math.sin(Date.now() / 500) * 3;
+                c.beginPath();
+                c.moveTo(x + 14, y - 22 + dy);
+                c.quadraticCurveTo(x + 14, y - 30 + dy, x + 18, y - 26 + dy);
+                c.quadraticCurveTo(x + 14, y - 22 + dy, x + 14, y - 22 + dy);
+                c.fill();
+                // Simbolo reciclagem
+                c.font = '14px sans-serif';
+                c.textAlign = 'center';
+                c.fillText('♻️', x + w / 2, y + 40);
+            }
+        },
+        { // Estrada - depósito/garagem
+            wall: '#FFF8E1', wallDone: '#C8E6C9', wallBad: '#FFCDD2',
+            roof: '#E65100', accent: '#F57C00',
+            draw(c, x, y, w, h, done, good) {
+                // Telhado inclinado
+                c.fillStyle = '#E65100';
+                c.beginPath();
+                c.moveTo(x - 4, y);
+                c.lineTo(x + w + 4, y);
+                c.lineTo(x + w + 4, y - 12);
+                c.lineTo(x - 4, y - 6);
+                c.fill();
+                // Porta de garagem
+                c.fillStyle = '#795548';
+                c.fillRect(x + 12, y + 25, w - 24, h - 25);
+                // Linhas horizontais na porta
+                c.strokeStyle = '#5D4037';
+                c.lineWidth = 1;
+                for (let ly = y + 32; ly < y + h - 4; ly += 8) {
+                    c.beginPath(); c.moveTo(x + 14, ly); c.lineTo(x + w - 14, ly); c.stroke();
+                }
+                // Cone de trânsito
+                c.fillStyle = '#FF6D00';
+                c.beginPath();
+                c.moveTo(x - 12, y + h);
+                c.lineTo(x - 8, y + h - 16);
+                c.lineTo(x - 4, y + h);
+                c.fill();
+                c.fillStyle = '#fff';
+                c.fillRect(x - 11, y + h - 8, 6, 3);
+            }
+        }
+    ];
+
+    function drawBuildings() {
+        const prog = E.getProgress();
+        const c = E.ctx;
+
+        for (let i = 0; i < buildings.length; i++) {
+            const b = buildings[i];
+            const x = b.x - E.camX;
+            const y = b.y;
+            if (x < -100 || x > E.W + 100) continue;
+
+            const done = i < prog.answers.length;
+            const wasGood = done && prog.answers[i];
+            const isNext = i === prog.answers.length;
+            const style = buildingStyles[i];
+
+            // Shadow
+            c.fillStyle = 'rgba(0,0,0,0.1)';
+            c.fillRect(x + 4, y + 4, b.w, b.h);
+
+            // Wall
+            c.fillStyle = done ? (wasGood ? style.wallDone : style.wallBad) : style.wall;
+            c.fillRect(x, y, b.w, b.h);
+
+            // Outline
+            c.strokeStyle = done ? (wasGood ? '#2E7D32' : '#C62828') : '#999';
+            c.lineWidth = 2;
+            c.strokeRect(x, y, b.w, b.h);
+
+            // Door (default, some styles override)
+            c.fillStyle = isNext ? '#4CAF50' : '#795548';
+            c.fillRect(x + b.w/2 - 8, y + b.h - 26, 16, 26);
+            // Door knob
+            c.fillStyle = '#FFD600';
+            c.beginPath();
+            c.arc(x + b.w/2 + 4, y + b.h - 12, 2, 0, Math.PI * 2);
+            c.fill();
+
+            // Custom style details
+            style.draw(c, x, y, b.w, b.h, done, wasGood);
+
+            // Status badge
+            if (done) {
+                c.fillStyle = wasGood ? '#2E7D32' : '#C62828';
+                c.beginPath();
+                c.arc(x + b.w - 4, y + 4, 10, 0, Math.PI * 2);
+                c.fill();
+                c.font = '10px sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'middle';
+                c.fillText(wasGood ? '✅' : '❌', x + b.w - 4, y + 4);
+                c.textBaseline = 'alphabetic';
+            }
+
+            // Pulse glow if next
+            if (isNext) {
+                const pulse = Math.sin(Date.now() / 400) * 0.25 + 0.35;
+                c.strokeStyle = `rgba(76, 175, 80, ${pulse})`;
+                c.lineWidth = 3;
+                c.strokeRect(x - 4, y - 4, b.w + 8, b.h + 8);
+
+                // Arrow bouncing above
+                const bounce = Math.sin(Date.now() / 300) * 4;
+                c.fillStyle = '#4CAF50';
+                c.font = 'bold 14px Helvetica';
+                c.textAlign = 'center';
+                c.fillText('▼', x + b.w / 2, y - 28 + bounce);
+            }
+
+            // Label
+            c.font = 'bold 10px Helvetica';
+            c.fillStyle = '#fff';
+            c.textAlign = 'center';
+            c.fillStyle = 'rgba(0,0,0,0.7)';
+            c.fillText(b.name, x + b.w / 2, y + b.h + 14);
+        }
+    }
+
+    function drawSignpost() {
+        const sx = 60 - E.camX;
+        if (sx < -80 || sx > E.W + 80) return;
+
+        E.ctx.fillStyle = '#795548';
+        E.ctx.fillRect(sx, GROUND_Y - 55, 4, 55);
+
+        E.ctx.fillStyle = '#2E7D32';
+        E.ctx.beginPath();
+        E.ctx.moveTo(sx + 4, GROUND_Y - 52);
+        E.ctx.lineTo(sx + 55, GROUND_Y - 52);
+        E.ctx.lineTo(sx + 60, GROUND_Y - 46);
+        E.ctx.lineTo(sx + 55, GROUND_Y - 40);
+        E.ctx.lineTo(sx + 4, GROUND_Y - 40);
+        E.ctx.fill();
+        E.ctx.fillStyle = '#fff';
+        E.ctx.font = 'bold 7px Helvetica';
+        E.ctx.textAlign = 'left';
+        E.ctx.fillText('Sapiencia', sx + 8, GROUND_Y - 43);
+
+        E.ctx.fillStyle = '#8B4513';
+        E.ctx.beginPath();
+        E.ctx.moveTo(sx, GROUND_Y - 38);
+        E.ctx.lineTo(sx - 50, GROUND_Y - 38);
+        E.ctx.lineTo(sx - 55, GROUND_Y - 32);
+        E.ctx.lineTo(sx - 50, GROUND_Y - 26);
+        E.ctx.lineTo(sx, GROUND_Y - 26);
+        E.ctx.fill();
+        E.ctx.fillStyle = '#fff';
+        E.ctx.textAlign = 'right';
+        E.ctx.fillText('Enrolado', sx - 6, GROUND_Y - 29);
+    }
+
+    // --- MAIN LOOP ---
+    function loop() {
+        E.ctx.clearRect(0, 0, E.W, E.H);
+
+        if (gameState === 'playing') {
+            E.updatePlayer();
+            // Only scroll horizontally in overworld, lock Y
+            E.updateCamera();
+            E.camY = 0;
+            checkEnterBuilding();
+            checkAllDone();
+        }
+
+        drawSky();
+        drawMountains();
+
+        // Ground
+        for (const p of E.platforms) E.drawPlatform(p);
+
+        drawRiver();
+        drawSignpost();
+        drawBuildings();
+
+        if (gameState !== 'select') {
+            E.drawPlayer(E.AVATARS[avatarIdx]);
+        }
+
+        requestAnimationFrame(loop);
+    }
+
+    // --- INIT ---
+    E.setupDpad();
+
+    // Overworld: ArrowUp and Space both jump
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') {
+            E.keys.jump = true;
+            e.preventDefault();
+        }
+    });
+    document.addEventListener('keyup', e => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') {
+            E.keys.jump = false;
+        }
+    });
+
+    updateHUD();
+
+    if (gameState === 'select') {
+        showAvatarSelect();
+    } else {
+        document.querySelector('.controls').classList.add('visible');
+    }
+
+    loop();
+    </script>
+</body>
+</html>
