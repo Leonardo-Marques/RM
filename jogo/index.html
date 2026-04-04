@@ -58,19 +58,33 @@
     let avatarIdx = progress.avatar || 0;
     let nearBuilding = -1;
 
-    // --- WORLD CONFIG ---
+    // --- WORLD CONFIG (responsive) ---
     const WORLD_W = 2400;
-    const WORLD_H = 500;
-    E.worldWidth = WORLD_W;
-    E.worldHeight = WORLD_H;
+    let GROUND_Y, WORLD_H;
 
-    const GROUND_Y = 380;
-    E.groundY = GROUND_Y;
+    function recalcWorld() {
+        GROUND_Y = Math.round(E.H * 0.7);
+        WORLD_H = E.H;
+        E.worldWidth = WORLD_W;
+        E.worldHeight = WORLD_H;
+        E.groundY = GROUND_Y;
+
+        // Update ground platform
+        E.setPlatforms([
+            { x: 0, y: GROUND_Y, w: WORLD_W, h: E.H - GROUND_Y + 60, color: '#4CAF50', topColor: '#66BB6A' }
+        ], GROUND_Y);
+
+        // Update buildings
+        for (const b of buildings) {
+            b.y = GROUND_Y - 80;
+            b.h = 80;
+        }
+    }
 
     // Buildings in the overworld
     const buildings = LEVELS.map((lv, i) => ({
         x: 200 + i * 360,
-        y: GROUND_Y - 80,
+        y: 0, // set by recalcWorld
         w: 70,
         h: 80,
         doorX: 200 + i * 360 + 25,
@@ -80,13 +94,12 @@
         levelId: i
     }));
 
-    // Ground platforms (just the floor)
-    E.setPlatforms([
-        { x: 0, y: GROUND_Y, w: WORLD_W, h: 120, color: '#4CAF50', topColor: '#66BB6A' }
-    ], GROUND_Y);
+    recalcWorld();
+    window.addEventListener('resize', recalcWorld);
 
     // --- INIT PLAYER ---
-    E.player.x = progress.answers ? 200 + progress.answers.length * 360 - 100 : 80;
+    const ansCount = progress.answers ? Object.keys(progress.answers).length : 0;
+    E.player.x = ansCount > 0 ? 200 : 80;
     E.player.y = GROUND_Y - E.player.h;
 
     // --- AVATAR SELECT ---
@@ -346,7 +359,7 @@
     }
 
     function drawRiver() {
-        const ry = GROUND_Y + 50;
+        const ry = GROUND_Y + 20;
         E.ctx.fillStyle = '#4FC3F7';
         E.ctx.beginPath();
         E.ctx.moveTo(0, ry);
