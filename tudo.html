@@ -100,7 +100,7 @@
 
         /* Transition */
         .screen { transition: opacity 0.5s ease, transform 0.5s ease; }
-        .screen.hidden { opacity: 0; transform: scale(0.95); pointer-events: none; position: absolute; }
+        .screen.hidden { display: none; }
     </style>
 </head>
 <body>
@@ -155,14 +155,31 @@
     <script>
         // ==== TRANSITION ====
         function showSim() {
-            document.getElementById('screen1').classList.add('hidden');
+            // Hide No button immediately
+            const no = document.getElementById('btnNo');
+            if (no) no.style.display = 'none';
+
+            // Fade out screen 1
+            const s1 = document.getElementById('screen1');
+            s1.style.opacity = '0';
+            s1.style.transform = 'scale(0.95)';
+
             setTimeout(() => {
-                document.getElementById('screen2').classList.remove('hidden');
+                s1.style.display = 'none';
+
+                // Show screen 2
+                const s2 = document.getElementById('screen2');
+                s2.style.display = '';
+                s2.style.opacity = '0';
+                s2.style.transform = 'scale(0.95)';
+
+                requestAnimationFrame(() => {
+                    s2.style.opacity = '1';
+                    s2.style.transform = 'scale(1)';
+                });
+
                 document.getElementById('confetti').classList.add('active');
                 document.getElementById('floaters').classList.add('active');
-                // Remove escaped No button
-                const no = document.getElementById('btnNo');
-                if (no) no.style.display = 'none';
             }, 500);
         }
 
