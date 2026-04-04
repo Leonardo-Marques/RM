@@ -189,19 +189,22 @@
         btnEnter.addEventListener('mousedown', () => { wantEnter = true; });
     }
 
-    function checkEnterBuilding() {
-        const prog = E.getProgress();
-        const nextLevel = prog.answers.length;
+    // Custom level URLs
+    const customLevelUrls = { 0: 'levels/loja.html' };
 
+    function getLevelUrl(id) {
+        if (customLevelUrls[id]) return customLevelUrls[id];
+        return `level.html?id=${id}`;
+    }
+
+    function checkEnterBuilding() {
         nearBuilding = -1;
         for (let i = 0; i < buildings.length; i++) {
             const b = buildings[i];
             const px = E.player.x + E.player.w / 2;
             if (px >= b.x - 15 && px <= b.x + b.w + 15 && E.player.onGround) {
-                if (i === nextLevel) {
-                    nearBuilding = i;
-                    break;
-                }
+                nearBuilding = i;
+                break;
             }
         }
 
@@ -209,11 +212,15 @@
         const enterBtnEl = document.getElementById('btnEnter');
 
         if (nearBuilding >= 0) {
+            const prog = E.getProgress();
+            const done = nearBuilding < prog.answers.length;
+            prompt.textContent = done ? `${buildings[nearBuilding].name} (visitado)` : `Entrar: ${buildings[nearBuilding].name}`;
             prompt.classList.add('visible');
             if (enterBtnEl) enterBtnEl.classList.add('visible');
 
             if (wantEnter) {
-                window.location.href = `level.html?id=${nearBuilding}`;
+                const dest = getLevelUrl(nearBuilding);
+                window.location.href = `loading.html?to=${encodeURIComponent(dest)}`;
                 return;
             }
         } else {
@@ -498,7 +505,7 @@
 
             const done = i < prog.answers.length;
             const wasGood = done && prog.answers[i];
-            const isNext = i === prog.answers.length;
+            const isNear = i === nearBuilding;
             const style = buildingStyles[i];
 
             // Shadow
@@ -514,8 +521,8 @@
             c.lineWidth = 2;
             c.strokeRect(x, y, b.w, b.h);
 
-            // Door (default, some styles override)
-            c.fillStyle = isNext ? '#4CAF50' : '#795548';
+            // Door — green if near, brown otherwise
+            c.fillStyle = isNear ? '#4CAF50' : '#795548';
             c.fillRect(x + b.w/2 - 8, y + b.h - 26, 16, 26);
             // Door knob
             c.fillStyle = '#FFD600';
@@ -539,8 +546,8 @@
                 c.textBaseline = 'alphabetic';
             }
 
-            // Pulse glow if next
-            if (isNext) {
+            // Pulse glow if near player
+            if (isNear) {
                 const pulse = Math.sin(Date.now() / 400) * 0.25 + 0.35;
                 c.strokeStyle = `rgba(76, 175, 80, ${pulse})`;
                 c.lineWidth = 3;

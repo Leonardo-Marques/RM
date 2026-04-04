@@ -35,7 +35,7 @@
     const levelId = parseInt(params.get('id')) || 0;
     const level = LEVELS[levelId];
 
-    if (!level) { window.location.href = 'index.html'; }
+    if (!level) { window.location.href = 'loading.html?to=index.html'; }
 
     // Redirect to custom level pages
     const customLevels = { 0: 'levels/loja.html' };
@@ -686,7 +686,7 @@
     };
 
     window.goBack = function() {
-        window.location.href = 'index.html';
+        window.location.href = 'loading.html?to=index.html';
     };
 
     // --- MAIN LOOP ---
